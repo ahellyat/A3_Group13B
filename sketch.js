@@ -8,14 +8,14 @@ function preload() {
 }
 
 // ── Preset ritual sequences ─────────────────────────────────────────
-// 1=Check Ticket  2=Check License  3=Click Pen  4=Stamp Guest Log  5=Talk Into Speaker
-const RITUAL_SQUARE = [1, 3, 5, 2, 4]; // Check Ticket → Click Pen → Talk Into Speaker → Check License → Stamp Guest Log
-const RITUAL_TRIANGLE = [4, 2, 1, 5, 3]; // Stamp Guest Log → Check License → Check Ticket → Talk Into Speaker → Click Pen
-const RITUAL_CIRCLE = [2, 5, 3, 1, 4]; // Check License → Talk Into Speaker → Click Pen → Check Ticket → Stamp Guest Log
-const RITUAL_DIAMOND = [5, 1, 4, 3, 2]; // Talk Into Speaker → Check Ticket → Stamp Guest Log → Click Pen → Check License
+// 1=Check Ticket  2=Check License  3=Click Pen  4=Stamp Guest Log  5=Talk Into Speaker  6=Flicker Lights
+const RITUAL_SQUARE   = [1, 3, 6, 5, 2, 4]; // Check Ticket → Click Pen → Flicker Lights → Talk Into Speaker → Check License → Stamp Guest Log
+const RITUAL_TRIANGLE = [4, 6, 2, 1, 5, 3]; // Stamp Guest Log → Flicker Lights → Check License → Check Ticket → Talk Into Speaker → Click Pen
+const RITUAL_CIRCLE   = [2, 5, 3, 1, 4, 6]; // Check License → Talk Into Speaker → Click Pen → Check Ticket → Stamp Guest Log → Flicker Lights
+const RITUAL_DIAMOND  = [6, 5, 1, 4, 3, 2]; // Flicker Lights → Talk Into Speaker → Check Ticket → Stamp Guest Log → Click Pen → Check License
 
 let clickHistory = [];
-let disabled = [false, false, false, false, false];
+let disabled = [false, false, false, false, false, false];
 let submissions = [];
 let triedToOpenGateWithoutSubmission = false;
 let wrongCount = 0;
@@ -381,8 +381,91 @@ function _handleTimerExpiry() {
   _checkShiftAdvance();
 
   clickHistory = [];
-  disabled = [false, false, false, false, false];
+  disabled = [false, false, false, false, false, false];
   carState = "raising";
+}
+
+// ── Dev mode: skip current car as a correct submission ─────────────
+function skipCurrentCar() {
+  if (carState !== "waiting") return;
+
+  shiftTimerActive = false;
+  timerExpired = false;
+
+  let guestShapeIndex = submissions.length % shapeArray.length;
+  let guestShape = shapeArray[guestShapeIndex];
+
+  // Mark shape as trained so it won't re-trigger training mode
+  if (guestShape !== "none") {
+    seenShapes.add(guestShape);
+  }
+
+  // Record a correct submission using the proper ritual as the click history
+  let correctRitual = getRitualForShape(guestShape);
+  let submittedHistory = correctRitual ? [...correctRitual] : [1];
+  submissions.push(submittedHistory);
+
+  isMatch = true;
+  correctCount++;
+  totalServed++;
+  guestIndex++;
+
+  if (!gameOver) {
+    shiftGuestsCompleted++;
+    _checkShiftAdvance();
+  }
+
+  clickHistory = [];
+  disabled = [false, false, false, false, false, false];
+  tickGameClock();
+  carState = "raising";
+}
+
+// ── Dev mode: draw the skip button during play ─────────────────────
+function drawDevSkipButton() {
+  if (!devMode) return;
+  if (carState !== "waiting") return;
+
+  // Positioned below the score panel (top-right area)
+  let bW = 130,
+    bH = 34;
+  let bX = width - bW - 14;
+  let bY = 142; // score panel bottom ~= 52+82=134, +8 gap
+
+  let hov =
+    mouseX >= bX &&
+    mouseX <= bX + bW &&
+    mouseY >= bY &&
+    mouseY <= bY + bH;
+
+  push();
+
+  // Shadow
+  noStroke();
+  fill(0, 0, 0, 30);
+  rect(bX + 2, bY + 3, bW, bH, 8);
+
+  // Button face — amber/orange to signal dev action
+  fill(hov ? color(255, 180, 30) : color(210, 140, 20));
+  stroke(140, 85, 5);
+  strokeWeight(1.5);
+  rect(bX, bY, bW, bH, 8);
+
+  // Top accent stripe
+  noStroke();
+  fill(140, 85, 5);
+  rect(bX + 1, bY + 1, bW - 2, 5, 8, 8, 0, 0);
+
+  // Label
+  fill(40, 20, 0);
+  textFont("sans-serif");
+  textStyle(BOLD);
+  textAlign(CENTER, CENTER);
+  textSize(12);
+  text("⚙ Skip Car  ✓", bX + bW / 2, bY + bH / 2 + 1);
+  textStyle(NORMAL);
+
+  pop();
 }
 
 function _checkShiftAdvance() {
@@ -747,6 +830,7 @@ function runGame() {
     displayShapes();
     if (carState === "waiting") {
       submitButton();
+      drawDevSkipButton();
     }
     displaySubmissionIndicators();
     drawPastCustomers();
@@ -1048,7 +1132,7 @@ function mousePressed() {
   // ── Guidebook close / page navigation ──
   if (showGuidebook) {
     let pW = 600,
-      pH = 520;
+      pH = 580;
     let pX = width / 2 - pW / 2,
       pY = height / 2 - pH / 2;
     let sh2 = getCurrentShift();
@@ -1126,6 +1210,23 @@ function mousePressed() {
     startTimerIfNeeded();
   }
 
+  // ── Dev mode: skip button ──
+  if (devMode && carState === "waiting" && !showModal && !showGuidebook) {
+    let dbW = 130,
+      dbH = 34;
+    let dbX = width - dbW - 14,
+      dbY = 142;
+    if (
+      mouseX >= dbX &&
+      mouseX <= dbX + dbW &&
+      mouseY >= dbY &&
+      mouseY <= dbY + dbH
+    ) {
+      skipCurrentCar();
+      return;
+    }
+  }
+
   // Submit button
   let submitSize = 100,
     submitHeight = submitSize + 200;
@@ -1183,7 +1284,7 @@ function mousePressed() {
     }
 
     clickHistory = [];
-    disabled = [false, false, false, false, false];
+    disabled = [false, false, false, false, false, false];
     tickGameClock();
     carState = "raising";
   }
@@ -1196,86 +1297,115 @@ function drawGameOver() {
   fill(120, 0, 0, 60);
   rect(0, 0, width, height);
 
+  // Card sized to hold every element without clipping
   let cW = 520,
-    cH = 340;
+    cH = 420;
   let cX = width / 2 - cW / 2,
     cY = height / 2 - cH / 2;
 
+  // Drop shadow
   fill(0, 0, 0, 80);
   noStroke();
   rect(cX + 8, cY + 8, cW, cH, 14);
+
+  // Card body
   fill(22, 22, 28);
   stroke(180, 20, 20);
   strokeWeight(3);
   rect(cX, cY, cW, cH, 12);
+
+  // Header bar
   fill(160, 20, 20);
   noStroke();
   rect(cX, cY, cW, 48, 12, 12, 0, 0);
 
   fill(255);
   textAlign(CENTER, CENTER);
+  textFont("Georgia, serif");
   textSize(30);
   text("SHIFT OVER", width / 2, cY + 24);
 
+  // Rain-cloud illustration
   let ix = width / 2,
-    iy = cY + 90;
+    iy = cY + 94;
   fill(100, 110, 130);
   noStroke();
-  ellipse(ix - 20, iy, 52, 38);
-  ellipse(ix + 18, iy - 4, 60, 44);
-  ellipse(ix + 48, iy + 2, 40, 32);
+  ellipse(ix - 20, iy,      52, 38);
+  ellipse(ix + 18, iy -  4, 60, 44);
+  ellipse(ix + 48, iy +  2, 40, 32);
   fill(80, 90, 108);
   rect(ix - 42, iy + 10, 100, 24, 0, 0, 6, 6);
   stroke(150, 180, 220, 200);
   strokeWeight(2);
-  for (let [dx, dy] of [
-    [-28, 18],
-    [-12, 24],
-    [4, 18],
-    [20, 24],
-    [36, 18],
-  ])
+  for (let [dx, dy] of [[-28,18],[-12,24],[4,18],[20,24],[36,18]])
     line(ix + dx, iy + dy, ix + dx - 2, iy + dy + 10);
 
-  // ── Final score summary ──
+  // ── Score box ──────────────────────────────────────────────────
+  // Positioned 28 px below the illustration, tall enough for
+  // a gold header row + divider + 3 data rows at 32 px each.
+  let bX = cX + 30,
+    bY = cY + 154,
+    bW = cW - 60,
+    bH = 152;
+
   noStroke();
   fill(40, 50, 70);
-  rect(cX + 30, cY + 150, cW - 60, 80, 8);
+  rect(bX, bY, bW, bH, 8);
 
+  // "FINAL SCORE" label inside box
   fill(200, 165, 60);
   textAlign(CENTER, CENTER);
   textFont("sans-serif");
   textSize(11);
-  text("FINAL SCORE", width / 2, cY + 166);
+  text("FINAL SCORE", width / 2, bY + 17);
 
-  fill(255);
+  // Thin gold divider below the label
+  stroke(200, 165, 60, 70);
+  strokeWeight(1);
+  line(bX + 16, bY + 32, bX + bW - 16, bY + 32);
+
+  // Row baselines — 32 px apart, first row 26 px below divider
+  let r1 = bY + 58,
+    r2 = bY + 90,
+    r3 = bY + 122;
+
+  // Row labels
+  noStroke();
+  fill(200, 210, 225);
   textSize(13);
   textAlign(LEFT, CENTER);
-  text("✓  Correct rituals:", cX + 55, cY + 188);
-  text("✗  Mistakes:", cX + 55, cY + 208);
-  text("Guests served:", cX + 55, cY + 228);
+  text("✓  Correct rituals:", bX + 20, r1);
+  text("✗  Mistakes:", bX + 20, r2);
+  text("Guests served:", bX + 20, r3);
 
+  // Row values — larger, coloured, bold
   textAlign(RIGHT, CENTER);
+  textStyle(BOLD);
+  textSize(16);
   fill(100, 220, 120);
-  text(correctCount, cX + cW - 55, cY + 188);
+  text(correctCount, bX + bW - 20, r1);
   fill(220, 90, 90);
-  text(wrongCount, cX + cW - 55, cY + 208);
+  text(wrongCount, bX + bW - 20, r2);
   fill(200, 165, 60);
-  text(totalServed, cX + cW - 55, cY + 228);
+  text(totalServed, bX + bW - 20, r3);
+  textStyle(NORMAL);
 
+  // "Refresh" hint — 32 px below score box
   noStroke();
-  fill(210, 210, 220);
+  fill(180, 185, 200);
   textAlign(CENTER, CENTER);
   textSize(13);
-  text("Refresh the page to try again.", width / 2, cY + 300);
+  text("Refresh the page to try again.", width / 2, bY + bH + 32);
 
+  // Footer divider and branding
   stroke(80, 20, 20);
   strokeWeight(1);
-  line(cX + 30, cY + cH - 22, cX + cW - 30, cY + cH - 22);
+  line(cX + 30, cY + cH - 26, cX + cW - 30, cY + cH - 26);
   noStroke();
   fill(100, 20, 20);
+  textFont("sans-serif");
   textSize(11);
-  text("PAWS PARKING AUTHORITY", width / 2, cY + cH - 10);
+  text("PAWS PARKING AUTHORITY", width / 2, cY + cH - 12);
 }
 
 function drawFeedbackShape() {
@@ -1396,6 +1526,7 @@ function drawGuidebook() {
     "Click Pen",
     "Stamp Guest Log",
     "Talk Into Speaker",
+    "Flicker Lights",
   ];
 
   push();
@@ -1404,7 +1535,7 @@ function drawGuidebook() {
   rect(0, 0, width, height);
 
   let pW = 600,
-    pH = 520;
+    pH = 580;
   let pX = width / 2 - pW / 2,
     pY = height / 2 - pH / 2;
 
@@ -1517,7 +1648,7 @@ function drawGuidebook() {
 
     // Steps
     for (let i = 0; i < ritual.length; i++) {
-      let sy = colY + 50 + i * 54;
+      let sy = colY + 50 + i * 46;
 
       // Connector line
       if (i > 0) {

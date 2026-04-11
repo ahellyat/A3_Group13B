@@ -2,6 +2,7 @@
 
 let gameState = "start"; // "start" or "play"
 let showInstructions = false;
+let devMode = false; // dev mode toggle
 
 function drawStartScreen() {
   // ── Sky ──
@@ -71,6 +72,7 @@ function drawStartScreen() {
   // ── Buttons ──
   drawMenuButton("▶  Begin Shift", width / 2, height / 2, 220, 56);
   drawMenuButton("?  How to Play", width / 2, height / 2 + 74, 220, 56);
+  drawDevModeToggle();
 
   if (showInstructions) drawInstructionsPanel();
 }
@@ -649,6 +651,65 @@ function drawPanelUnderline(x, y, w) {
   line(x, y, x + w, y);
 }
 
+// ── Dev mode toggle button ────────────────────────────────────────
+function drawDevModeToggle() {
+  let bw = 180,
+    bh = 38;
+  let bx = width / 2 - bw / 2;
+  let by = height / 2 + 152; // below "How to Play"
+
+  let hov =
+    mouseX >= bx && mouseX <= bx + bw && mouseY >= by && mouseY <= by + bh;
+
+  push();
+
+  // Shadow
+  noStroke();
+  fill(0, 0, 0, 25);
+  rect(bx + 2, by + 3, bw, bh, 8);
+
+  // Button face — muted dark to signal "developer" context
+  if (devMode) {
+    fill(hov ? color(60, 200, 100) : color(40, 160, 75));
+    stroke(20, 100, 45);
+  } else {
+    fill(hov ? color(80, 90, 105) : color(55, 62, 74));
+    stroke(30, 36, 46);
+  }
+  strokeWeight(1.5);
+  rect(bx, by, bw, bh, 8);
+
+  // Top accent stripe
+  noStroke();
+  fill(devMode ? color(20, 100, 45) : color(30, 36, 46));
+  rect(bx + 1, by + 1, bw - 2, 5, 8, 8, 0, 0);
+
+  // Toggle pill (right side)
+  let pillW = 32,
+    pillH = 16;
+  let pillX = bx + bw - pillW - 10;
+  let pillY = by + bh / 2 - pillH / 2;
+  noStroke();
+  fill(devMode ? color(10, 60, 25) : color(25, 30, 38));
+  rect(pillX, pillY, pillW, pillH, pillH / 2);
+  // Pill knob
+  fill(devMode ? color(80, 230, 130) : color(120, 130, 145));
+  let knobX = devMode ? pillX + pillW - pillH / 2 - 2 : pillX + pillH / 2 + 2;
+  ellipse(knobX, pillY + pillH / 2, pillH - 4, pillH - 4);
+
+  // Label
+  noStroke();
+  fill(devMode ? color(200, 255, 215) : color(160, 170, 185));
+  textFont("sans-serif");
+  textStyle(BOLD);
+  textAlign(LEFT, CENTER);
+  textSize(13);
+  text("⚙  Dev Mode", bx + 10, by + bh / 2 + 1);
+  textStyle(NORMAL);
+
+  pop();
+}
+
 // ── Click handling ─────────────────────────────────────────────────
 function handleStartClick() {
   // Instructions panel is open — only handle its close button
@@ -702,6 +763,21 @@ function handleStartClick() {
     mouseY <= by2 + bh
   ) {
     showInstructions = true;
+    return;
+  }
+
+  // Dev Mode toggle
+  let dbw = 180,
+    dbh = 38;
+  let dbx = width / 2 - dbw / 2,
+    dby = height / 2 + 152;
+  if (
+    mouseX >= dbx &&
+    mouseX <= dbx + dbw &&
+    mouseY >= dby &&
+    mouseY <= dby + dbh
+  ) {
+    devMode = !devMode;
   }
 }
 function drawAttendantBadge() {

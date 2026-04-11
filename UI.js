@@ -1,6 +1,9 @@
 let roadY = 430;
 let roadH = 90;
 
+// ── Booth light state (shared with options.js modal) ──────────────
+let boothLightsFlickering = false; // true while the flicker modal action is active
+
 function drawRoad() {
   push();
   fill(55, 58, 62);
@@ -640,6 +643,56 @@ function drawTicketBooth(gateAngle) {
   textAlign(CENTER, CENTER);
   textSize(7);
   text("PARKING", bX, bTop + 8);
+
+  // ── Booth wall lights (left and right panels) ─────────────────
+  // Determine current lit state: flicker toggles every few frames
+  let lightsLit = true;
+  if (boothLightsFlickering) {
+    // Irregular flicker: fast on/off pattern
+    let f = frameCount;
+    lightsLit = (f % 90 < 85) && (f % 65 < 61);
+  }
+
+  let lampLX = bL + bW * 0.165; // left panel centre-x
+  let lampRX = bL + bW * 0.835; // right panel centre-x
+  let lampY  = bTop + 80;        // vertically below window, above door
+
+  for (let lx of [lampLX, lampRX]) {
+    push();
+
+    // Glow halo (only when lit)
+    if (lightsLit) {
+      noStroke();
+      for (let ring = 4; ring >= 1; ring--) {
+        let a = boothLightsFlickering
+          ? map(sin(frameCount * 0.3), -1, 1, 30, 80) / ring
+          : 55 / ring;
+        fill(255, 220, 100, a);
+        ellipse(lx, lampY, 11 + ring * 7, 11 + ring * 7);
+      }
+    }
+
+    // Fixture housing (small wall bracket)
+    fill(160, 155, 145);
+    stroke(90, 85, 75);
+    strokeWeight(1);
+    rect(lx - 6, lampY - 9, 12, 7, 2, 2, 0, 0); // back plate
+    rect(lx - 4, lampY - 3, 8,  5, 0, 0, 2, 2); // lower housing
+
+    // Bulb / lens
+    noStroke();
+    fill(lightsLit ? color(255, 235, 140) : color(80, 80, 70));
+    ellipse(lx, lampY + 2, 10, 10);
+
+    // Bulb highlight
+    if (lightsLit) {
+      fill(255, 255, 230, 180);
+      ellipse(lx - 2, lampY, 4, 4);
+    }
+
+    pop();
+  }
+
   let armBaseX = bR + 2,
     armBaseY = bFloor - 38,
     armLen = 110;

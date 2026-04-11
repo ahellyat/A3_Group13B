@@ -6,6 +6,7 @@ let options = [
   { label: "Click\nPen", icon: "pen" },
   { label: "Stamp\nGuest Log", icon: "stamp" },
   { label: "Talk Into\nSpeaker", icon: "speaker" },
+  { label: "Flicker\nLights", icon: "lights" },
 ];
 
 let currentOptionIndex = null;
@@ -17,6 +18,12 @@ let speakerTalking = false;
 let speakerWaveFrame = 0;
 let speakerX, speakerY, speakerW, speakerH;
 let speakerButtonX, speakerButtonY, speakerButtonW, speakerButtonH;
+
+// ── Flicker lights state ───────────────────────────────────────────
+// lightsModalStartMs is set the first frame the modal draws (lazy-init like scanStartTime).
+// -1 means not yet started.
+let lightsModalStartMs = -1;
+const LIGHTS_FLICKER_MS = 3000; // 3 seconds of flicker then steady on
 
 // ── License scan state ─────────────────────────────────────────────
 let scanStartTime = -1; // millis() when scan began (-1 = not started)
@@ -35,7 +42,7 @@ const C_ACCENT = [220, 50, 50]; // red accent
 const C_GOLD = [200, 165, 60];
 
 // ─── Button display order (night-shift shuffle) ────────────────────
-let buttonDisplayOrder = [0, 1, 2, 3, 4];
+let buttonDisplayOrder = [0, 1, 2, 3, 4, 5];
 
 function shuffleButtonOrder() {
   for (let i = buttonDisplayOrder.length - 1; i > 0; i--) {
@@ -48,7 +55,7 @@ function shuffleButtonOrder() {
 }
 
 function resetButtonOrder() {
-  buttonDisplayOrder = [0, 1, 2, 3, 4];
+  buttonDisplayOrder = [0, 1, 2, 3, 4, 5];
 }
 
 // ─── Training highlight pulse ──────────────────────────────────────
@@ -66,7 +73,7 @@ function bottommenu() {
   let menuH = 200;
   let menuX = (width - menuW) / 2;
   let menuY = height - menuH;
-  let btnW = menuW / 5;
+  let btnW = menuW / 6;   // 6 action buttons
   let btnH = 160;
   let btnY = menuY + (menuH - btnH) / 2;
 
@@ -110,7 +117,7 @@ function bottommenu() {
   pop();
 
   // Individual action buttons
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     let bx = menuX + i * btnW + 8;
     let by = btnY;
     let bw = btnW - 16;
@@ -334,12 +341,35 @@ function drawMenuIcon(type, cx, cy, disabled, alpha) {
     fill(220, 50, 50, alpha);
     noStroke();
     ellipse(cx + 10, cy - 9, 8, 8);
+  } else if (type === "lights") {
+    // Wall sconce light bulb
+    // Fixture housing
+    strokeWeight(1.5);
+    fill(180, 175, 165, alpha);
+    stroke(c[0], c[1], c[2], alpha);
+    rect(cx - 8, cy - 18, 16, 9, 3, 3, 0, 0); // back plate
+    rect(cx - 5, cy - 9,  10, 6, 0, 0, 2, 2); // lower socket
+    // Bulb body (teardrop / Edison style)
+    fill(255, 240, 160, alpha);
+    noStroke();
+    ellipse(cx, cy + 2, 16, 16);
+    // Bulb tip
+    fill(220, 210, 150, alpha);
+    ellipse(cx, cy - 6, 8, 10);
+    // Glow halo
+    noStroke();
+    fill(255, 230, 100, alpha * 0.35);
+    ellipse(cx, cy + 1, 26, 26);
+    // Filament lines
+    stroke(200, 140, 20, alpha);
+    strokeWeight(1);
+    line(cx - 3, cy - 2, cx - 1, cy + 4);
+    line(cx + 3, cy - 2, cx + 1, cy + 4);
+    line(cx - 1, cy + 4, cx + 1, cy + 4);
   }
 
   pop();
 }
-
-// ─── Modal overlay ────────────────────────────────────────────────
 function drawModal() {
   // Dim background
   push();
@@ -779,16 +809,137 @@ function drawModal() {
     if (speakerWaveFrame > 70) speakerWaveFrame = 0;
   }
 
+  // ── Flicker Lights ────────────────────────────────────────────
+  if (currentOptionIndex === 5) {
+    push();
+
+    // Lazy-start timer the first frame the modal draws
+    if (lightsModalStartMs < 0) lightsModalStartMs = millis();
+
+    let elapsed    = millis() - lightsModalStartMs;
+    let progress   = constrain(elapsed / LIGHTS_FLICKER_MS, 0, 1);
+    let flickerDone = elapsed >= LIGHTS_FLICKER_MS;
+
+    // Derive lit state for this frame and sync the real booth lights
+    let lit;
+    if (!flickerDone) {
+      let f = frameCount;
+      // Mostly on — brief cuts roughly every 1-1.5 seconds
+      lit = (f % 90 < 85) && (f % 65 < 61);
+      boothLightsFlickering = true;
+    } else {
+      lit = true;
+      boothLightsFlickering = false;
+    }
+
+    // ── Header label ──
+    noStroke();
+    fill(C_NAVY[0], C_NAVY[1], C_NAVY[2]);
+    textAlign(CENTER, TOP);
+    textFont("sans-serif");
+    textSize(14);
+    text(
+      flickerDone ? "Booth lights are steady." : "Flickering booth lights…",
+      mx + mw / 2, my + 58
+    );
+
+    // ── Two booth wall-sconce fixtures ──
+    let lcx = mx + mw * 0.3;
+    let rcx = mx + mw * 0.7;
+    let lcy  = my + mh * 0.44;
+    let lampR = 32;
+
+    for (let fx of [lcx, rcx]) {
+      // Glow halos when lit
+      if (lit) {
+        noStroke();
+        for (let ring = 5; ring >= 1; ring--) {
+          fill(255, 220, 100, 52 / ring);
+          ellipse(fx, lcy + 8, lampR * 2 + ring * 16, lampR * 2 + ring * 16);
+        }
+      }
+
+      // Wall bracket / back plate
+      fill(150, 145, 135);
+      stroke(90, 85, 75);
+      strokeWeight(1.5);
+      rect(fx - 16, lcy - lampR - 12, 32, 16, 4, 4, 0, 0);
+      rect(fx - 10,  lcy - lampR + 4,  20, 12, 0, 0, 3, 3);
+
+      // Globe
+      noStroke();
+      fill(lit ? color(255, 238, 145) : color(55, 52, 48));
+      ellipse(fx, lcy + 8, lampR * 2, lampR * 2);
+
+      // Bulb sheen
+      if (lit) {
+        fill(255, 255, 240, 170);
+        ellipse(fx - 8, lcy - 2, lampR * 0.5, lampR * 0.5);
+      }
+
+      // Fixture rim
+      noFill();
+      stroke(120, 115, 105);
+      strokeWeight(2);
+      ellipse(fx, lcy + 8, lampR * 2, lampR * 2);
+    }
+
+    // ── Progress bar (counts down 3 s, disappears when done) ──
+    let barX = mx + 30;
+    let barY = lcy + lampR + 22;
+    let barW = mw - 60;
+    let barH = 10;
+
+    if (!flickerDone) {
+      // Track
+      noStroke();
+      fill(200, 215, 230);
+      rect(barX, barY, barW, barH, 5);
+      // Fill
+      fill(C_NAVY[0], C_NAVY[1], C_NAVY[2]);
+      rect(barX, barY, barW * progress, barH, 5);
+      // Pulsing leading dot
+      fill(200, 165, 60, 200);
+      ellipse(barX + barW * progress, barY + barH / 2, 12, 12);
+
+      // Countdown label
+      let secsLeft = ceil((LIGHTS_FLICKER_MS - elapsed) / 1000);
+      noStroke();
+      fill(C_NAVY[0], C_NAVY[1], C_NAVY[2]);
+      textAlign(CENTER, TOP);
+      textFont("sans-serif");
+      textSize(13);
+      text("Flickering… " + secsLeft + "s", mx + mw / 2, barY + 18);
+    } else {
+      // ── Done state — green banner ──
+      noStroke();
+      fill(40, 180, 80, 220);
+      rect(mx + 30, barY, mw - 60, 28, 6);
+      fill(255);
+      textAlign(CENTER, CENTER);
+      textFont("sans-serif");
+      textSize(15);
+      text("✓  LIGHTS STEADY", mx + mw / 2, barY + 14);
+    }
+
+    pop();
+  }
+
   // ── Close button ──────────────────────────────────────────────
-  // Locked while a license scan is in progress
-  let scanBlocking = currentOptionIndex === 1 && !scanComplete;
+  // Locked while a license scan is in progress OR lights are still flickering
+  let scanBlocking   = currentOptionIndex === 1 && !scanComplete;
+  let lightsBlocking = currentOptionIndex === 5 &&
+                       lightsModalStartMs >= 0 &&
+                       (millis() - lightsModalStartMs) < LIGHTS_FLICKER_MS;
+  let closeBlocking  = scanBlocking || lightsBlocking;
+
   let chov =
-    !scanBlocking &&
+    !closeBlocking &&
     mouseX >= closeX &&
     mouseX <= closeX + closeW &&
     mouseY >= closeY &&
     mouseY <= closeY + closeH;
-  if (scanBlocking) {
+  if (closeBlocking) {
     fill(C_DISABLED[0], C_DISABLED[1], C_DISABLED[2]);
     stroke(140, 155, 170);
   } else {
@@ -799,14 +950,14 @@ function drawModal() {
   rect(closeX, closeY, closeW, closeH, 6);
   noStroke();
   fill(
-    scanBlocking ? 120 : C_NAVY[0],
-    scanBlocking ? 120 : C_NAVY[1],
-    scanBlocking ? 120 : C_NAVY[2],
+    closeBlocking ? 120 : C_NAVY[0],
+    closeBlocking ? 120 : C_NAVY[1],
+    closeBlocking ? 120 : C_NAVY[2],
   );
   textAlign(CENTER, CENTER);
   textSize(14);
   text(
-    scanBlocking ? "⏳ Wait…" : "✕  Close",
+    closeBlocking ? "⏳ Wait…" : "✕  Close",
     closeX + closeW / 2,
     closeY + closeH / 2,
   );
@@ -857,8 +1008,12 @@ function modalMouseClicked() {
       mouseY >= closeY &&
       mouseY <= closeY + closeH
     ) {
-      // Don't allow closing while license scan is still running
+      // Don't allow closing while license scan or lights flicker is still running
       if (currentOptionIndex === 1 && !scanComplete) return;
+      let lightsStillRunning = currentOptionIndex === 5 &&
+                               lightsModalStartMs >= 0 &&
+                               (millis() - lightsModalStartMs) < LIGHTS_FLICKER_MS;
+      if (lightsStillRunning) return;
       showModal = false;
     }
     return;
@@ -867,6 +1022,8 @@ function modalMouseClicked() {
     logStamped = false;
     penExtended = false;
     speakerTalking = false;
+    lightsModalStartMs = -1;
+    boothLightsFlickering = false;
     // Reset scan state so next time the modal opens it starts fresh
     scanStartTime = -1;
     scanComplete = false;
@@ -878,9 +1035,9 @@ function bottomMenuMouseClicked() {
     menuH = 200;
   let menuX = (width - menuW) / 2,
     menuY = height - menuH;
-  let btnW = menuW / 5;
+  let btnW = menuW / 6;   // 6 action buttons
 
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     let sx = menuX + i * btnW,
       sy = menuY;
     if (
@@ -896,7 +1053,6 @@ function bottomMenuMouseClicked() {
         console.log(clickHistory);
       }
       currentOptionIndex = actionIdx;
-      // Reset license scan state for a fresh open each time
       scanStartTime = -1;
       scanComplete = false;
       showModal = true;
