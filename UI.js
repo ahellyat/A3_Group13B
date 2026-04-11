@@ -497,7 +497,6 @@ function drawCar(carX, carColor, shape, animalName, guestLabel) {
   arc(wBX, bBot + 2, wR * 2 + 12, wR * 2 + 12, PI * 0.85, PI * 1.0);
   if (shape !== "none") {
     let size = 44;
-    // White badge background
     fill(255);
     stroke(0);
     strokeWeight(2);
@@ -508,7 +507,6 @@ function drawCar(carX, carColor, shape, animalName, guestLabel) {
       size + 6,
       5,
     );
-    // Coloured shape inside badge
     let sc = typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shape] : null;
     if (sc) fill(sc[0], sc[1], sc[2]);
     else fill(100, 110, 130);
@@ -788,7 +786,7 @@ function drawPastCustomers() {
 }
 
 // ─────────────────────────────────────────────
-// Ritual key panel — sits to the right of the past customers panel
+// Ritual key panel
 // ─────────────────────────────────────────────
 function drawRitualKey() {
   let sh = typeof getCurrentShift === "function" ? getCurrentShift() : null;
@@ -910,17 +908,6 @@ function drawFog() {
   if (typeof wrongCount === "undefined" || wrongCount === 0) return;
   let menuH = 200,
     fogTop = height - menuH;
-  let layers, baseAlpha;
-  if (wrongCount === 1) {
-    layers = 3;
-    baseAlpha = 130;
-  } else if (wrongCount === 2) {
-    layers = 6;
-    baseAlpha = 190;
-  } else {
-    layers = 10;
-    baseAlpha = 240;
-  }
 
   push();
   noStroke();
@@ -1069,7 +1056,6 @@ function drawFog() {
 function displayCompletion() {
   let sh = typeof getCurrentShift === "function" ? getCurrentShift() : null;
   if (!sh) return;
-  // Night completion is handled by the gameWon flag/drawGameWon() in sketch.js
   if (sh.id === "night") return;
 
   if (sh.id === "morning" && submissions.length >= 6) {
@@ -1203,7 +1189,6 @@ function drawPauseButton() {
   strokeWeight(1.2);
   rect(bX, bY, bW, bH, 14);
 
-  // Icon + label
   noStroke();
   fill(gamePaused ? color(18, 28, 68) : color(200, 165, 60));
   textAlign(CENTER, CENTER);
@@ -1221,47 +1206,38 @@ function drawPauseOverlay() {
   let isNight = sh && sh.id === "night";
 
   push();
-
-  // Dim the whole screen
   noStroke();
   fill(0, 0, 0, 155);
   rect(0, 0, width, height);
 
-  // Card
   let cW = 460,
     cH = 250;
   let cX = width / 2 - cW / 2,
     cY = height / 2 - cH / 2;
 
-  // Drop shadow
   noStroke();
   fill(0, 0, 0, 70);
   rect(cX + 8, cY + 8, cW, cH, 14);
 
-  // Card body
   fill(isNight ? color(18, 22, 46) : color(248, 250, 253));
   stroke(isNight ? color(80, 100, 180) : color(13, 67, 102));
   strokeWeight(2);
   rect(cX, cY, cW, cH, 12);
 
-  // Header bar
   fill(isNight ? color(30, 38, 90) : color(13, 67, 102));
   noStroke();
   rect(cX, cY, cW, 50, 12, 12, 0, 0);
 
-  // ⏸ icon + title
   fill(200, 165, 60);
   textAlign(CENTER, CENTER);
   textFont("Georgia, serif");
   textSize(22);
   text("⏸  Shift Paused", width / 2, cY + 25);
 
-  // Divider
   stroke(isNight ? color(60, 70, 140) : color(200, 210, 230));
   strokeWeight(1);
   line(cX + 30, cY + 62, cX + cW - 30, cY + 62);
 
-  // Message
   noStroke();
   fill(isNight ? color(180, 195, 255) : color(50, 70, 110));
   textFont("sans-serif");
@@ -1272,7 +1248,6 @@ function drawPauseOverlay() {
   textSize(13);
   text("No time will pass until you resume.", width / 2, cY + 122);
 
-  // Resume button
   let rbW = 200,
     rbH = 48;
   let rbX = width / 2 - rbW / 2,
@@ -1302,10 +1277,6 @@ function drawPauseOverlay() {
   textStyle(NORMAL);
 
   pop();
-
-  // Handle resume button click inside the overlay
-  // (mousePressed in sketch.js already toggles gamePaused via the top-right button,
-  // so we wire the card's resume button to the same action here via mouseReleased)
 }
 
 // Called from mousePressed in sketch.js to handle the overlay Resume button
@@ -1329,4 +1300,105 @@ function checkPauseOverlayClick() {
     return true;
   }
   return false;
+}
+
+// ─────────────────────────────────────────────
+// Score panel — top-right, below the pause button
+// Only called from runGame() in sketch.js, so it never appears
+// on the start screen or stage transition screens.
+// ─────────────────────────────────────────────
+function drawScorePanel() {
+  let sh = typeof getCurrentShift === "function" ? getCurrentShift() : null;
+  let isNight = sh && sh.id === "night";
+
+  let pW = 130,
+    pH = 82;
+  let pX = width - pW - 14;
+  let pY = 52; // 8px top margin + 36px pause button + 8px gap
+
+  push();
+
+  // Drop shadow
+  noStroke();
+  fill(0, 0, 0, 45);
+  rect(pX + 3, pY + 4, pW, pH, 8);
+
+  // Outer border ring
+  fill(isNight ? color(10, 16, 42) : color(18, 34, 54));
+  noStroke();
+  rect(pX - 3, pY - 3, pW + 6, pH + 6, 9);
+
+  // Panel body
+  fill(isNight ? color(22, 34, 74) : color(28, 48, 72));
+  noStroke();
+  rect(pX, pY, pW, pH, 6);
+
+  // Gold header bar
+  fill(200, 165, 60, 200);
+  noStroke();
+  rect(pX + 3, pY + 3, pW - 6, 18, 3);
+
+  // Header label
+  fill(isNight ? color(10, 16, 42) : color(18, 34, 54));
+  textAlign(CENTER, CENTER);
+  textFont("sans-serif");
+  textSize(9);
+  text("★  SCORE  ★", pX + pW / 2, pY + 12);
+
+  // Corner rivets
+  fill(200, 165, 60);
+  noStroke();
+  for (let rx of [pX + 8, pX + pW - 8]) {
+    for (let ry of [pY + 8, pY + pH - 8]) {
+      ellipse(rx, ry, 5, 5);
+    }
+  }
+
+  // ── Stat rows ──
+  let rowY = pY + 32;
+  let rowH = 16;
+  let labelX = pX + 14;
+  let valX = pX + pW - 14;
+
+  // Correct ✓
+  noStroke();
+  fill(100, 220, 120);
+  textAlign(LEFT, CENTER);
+  textFont("sans-serif");
+  textSize(11);
+  text("✓ Correct", labelX, rowY);
+  textAlign(RIGHT, CENTER);
+  textStyle(BOLD);
+  text(typeof correctCount !== "undefined" ? correctCount : 0, valX, rowY);
+  textStyle(NORMAL);
+  rowY += rowH;
+
+  // Mistakes ✗
+  fill(220, 90, 90);
+  textAlign(LEFT, CENTER);
+  textSize(11);
+  text("✗ Mistakes", labelX, rowY);
+  textAlign(RIGHT, CENTER);
+  textStyle(BOLD);
+  text(typeof wrongCount !== "undefined" ? wrongCount : 0, valX, rowY);
+  textStyle(NORMAL);
+  rowY += rowH;
+
+  // Thin gold divider
+  stroke(200, 165, 60, 50);
+  strokeWeight(1);
+  line(pX + 10, rowY - 2, pX + pW - 10, rowY - 2);
+
+  // Total served
+  noStroke();
+  fill(200, 165, 60);
+  textAlign(LEFT, CENTER);
+  textSize(11);
+  text("Served", labelX, rowY + 4);
+  textAlign(RIGHT, CENTER);
+  textStyle(BOLD);
+  text(typeof totalServed !== "undefined" ? totalServed : 0, valX, rowY + 4);
+  textStyle(NORMAL);
+
+  pop();
 }

@@ -23,6 +23,11 @@ let isMatch;
 let gameOver = false;
 let showGuidebook = false;
 let gameWon = false;
+
+// ── Score tracking ─────────────────────────────────────────────────
+let correctCount = 0; // rituals completed correctly
+let totalServed = 0; // total customers processed (correct + incorrect + timed out)
+
 // Shape colours — used by car badge, past-customers bar, and guidebook
 const SHAPE_COLORS = {
   square: [40, 120, 220],
@@ -361,6 +366,7 @@ function tickTimer() {
 
 function _handleTimerExpiry() {
   wrongCount++;
+  totalServed++; // timed-out guest counts as served
   submissions.push([]);
   guestIndex++;
   shiftGuestsCompleted++;
@@ -763,6 +769,9 @@ function runGame() {
       drawGameClock();
       drawTrainingBadge();
     }
+
+    // ── Score panel (always visible during play) ──
+    drawScorePanel();
   }
 
   drawGuidebookButton();
@@ -1157,7 +1166,11 @@ function mousePressed() {
         patternToMatch.every((val, idx) => val === clickHistory[idx]);
     }
 
-    if (!isMatch) {
+    // ── Update score counters ──
+    totalServed++;
+    if (isMatch) {
+      correctCount++;
+    } else {
       wrongCount++;
       if (wrongCount >= 4) {
         gameOver = true;
@@ -1184,7 +1197,7 @@ function drawGameOver() {
   rect(0, 0, width, height);
 
   let cW = 520,
-    cH = 300;
+    cH = 340;
   let cX = width / 2 - cW / 2,
     cY = height / 2 - cH / 2;
 
@@ -1205,7 +1218,7 @@ function drawGameOver() {
   text("SHIFT OVER", width / 2, cY + 24);
 
   let ix = width / 2,
-    iy = cY + 100;
+    iy = cY + 90;
   fill(100, 110, 130);
   noStroke();
   ellipse(ix - 20, iy, 52, 38);
@@ -1224,26 +1237,45 @@ function drawGameOver() {
   ])
     line(ix + dx, iy + dy, ix + dx - 2, iy + dy + 10);
 
+  // ── Final score summary ──
+  noStroke();
+  fill(40, 50, 70);
+  rect(cX + 30, cY + 150, cW - 60, 80, 8);
+
+  fill(200, 165, 60);
+  textAlign(CENTER, CENTER);
+  textFont("sans-serif");
+  textSize(11);
+  text("FINAL SCORE", width / 2, cY + 166);
+
+  fill(255);
+  textSize(13);
+  textAlign(LEFT, CENTER);
+  text("✓  Correct rituals:", cX + 55, cY + 188);
+  text("✗  Mistakes:", cX + 55, cY + 208);
+  text("Guests served:", cX + 55, cY + 228);
+
+  textAlign(RIGHT, CENTER);
+  fill(100, 220, 120);
+  text(correctCount, cX + cW - 55, cY + 188);
+  fill(220, 90, 90);
+  text(wrongCount, cX + cW - 55, cY + 208);
+  fill(200, 165, 60);
+  text(totalServed, cX + cW - 55, cY + 228);
+
   noStroke();
   fill(210, 210, 220);
   textAlign(CENTER, CENTER);
-  textSize(16);
-  text(
-    "Too many mistakes — the guests have lost patience.",
-    width / 2,
-    cY + 188,
-  );
-  fill(140, 140, 160);
   textSize(13);
-  text("Refresh the page to try again.", width / 2, cY + 218);
+  text("Refresh the page to try again.", width / 2, cY + 300);
 
   stroke(80, 20, 20);
   strokeWeight(1);
-  line(cX + 30, cY + cH - 28, cX + cW - 30, cY + cH - 28);
+  line(cX + 30, cY + cH - 22, cX + cW - 30, cY + cH - 22);
   noStroke();
   fill(100, 20, 20);
   textSize(11);
-  text("PAWS PARKING AUTHORITY", width / 2, cY + cH - 14);
+  text("PAWS PARKING AUTHORITY", width / 2, cY + cH - 10);
 }
 
 function drawFeedbackShape() {
@@ -1619,7 +1651,7 @@ function drawGameWon() {
   fill(0, 0, 0, 150);
   rect(0, 0, width, height);
   let cW = 520,
-    cH = 300;
+    cH = 340;
   let cX = width / 2 - cW / 2,
     cY = height / 2 - cH / 2;
   fill(0, 0, 0, 70);
@@ -1641,20 +1673,44 @@ function drawGameWon() {
   noStroke();
   textFont("sans-serif");
   textSize(52);
-  text("★", width / 2, cY + 108);
+  text("★", width / 2, cY + 90);
+
+  // ── Final score summary ──
   noStroke();
-  fill(200, 220, 210);
+  fill(20, 54, 34);
+  rect(cX + 30, cY + 148, cW - 60, 80, 8);
+
+  fill(200, 165, 60);
+  textAlign(CENTER, CENTER);
   textFont("sans-serif");
-  textSize(16);
-  text("You survived all 100 cars of the night shift.", width / 2, cY + 175);
-  fill(140, 170, 150);
+  textSize(11);
+  text("FINAL SCORE", width / 2, cY + 164);
+
+  fill(255);
   textSize(13);
-  text("Refresh the page to play again.", width / 2, cY + 205);
+  textAlign(LEFT, CENTER);
+  text("✓  Correct rituals:", cX + 55, cY + 186);
+  text("✗  Mistakes:", cX + 55, cY + 206);
+  text("Guests served:", cX + 55, cY + 226);
+
+  textAlign(RIGHT, CENTER);
+  fill(100, 220, 120);
+  text(correctCount, cX + cW - 55, cY + 186);
+  fill(220, 90, 90);
+  text(wrongCount, cX + cW - 55, cY + 206);
+  fill(200, 165, 60);
+  text(totalServed, cX + cW - 55, cY + 226);
+
+  noStroke();
+  fill(140, 170, 150);
+  textAlign(CENTER, CENTER);
+  textSize(13);
+  text("Refresh the page to play again.", width / 2, cY + 300);
   stroke(30, 100, 50);
   strokeWeight(1);
-  line(cX + 30, cY + cH - 28, cX + cW - 30, cY + cH - 28);
+  line(cX + 30, cY + cH - 22, cX + cW - 30, cY + cH - 22);
   noStroke();
   fill(60, 140, 80);
   textSize(11);
-  text("PAWS PARKING AUTHORITY", width / 2, cY + cH - 14);
+  text("PAWS PARKING AUTHORITY", width / 2, cY + cH - 10);
 }
