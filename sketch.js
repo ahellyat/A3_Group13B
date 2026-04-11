@@ -54,7 +54,8 @@ let seenShapes = new Set(); // shapes already trained on
 function isTrainingGuest() {
   let shapeIndex = submissions.length % shapeArray.length;
   let shape = shapeArray[shapeIndex];
-  if (shape === "none") return false; // free-choice is never training
+  if (isDoubleShape(shape)) return false; // double-shape cars are never training
+  if (shape === "none") return false;     // free-choice is never training
   return !seenShapes.has(shape);
 }
 
@@ -71,39 +72,65 @@ function getTrainingHighlightIndex() {
   return ritual[nextStep] - 1; // convert 1-based to 0-based button index
 }
 
-function getRitualForShape(shape) {
-  if (shape === "square") return RITUAL_SQUARE;
+// ── Double-shape helpers ───────────────────────────────────────────
+// A double shape is an object: { type: "double", left: <shape>, right: <shape> }
+// It only appears in the night shift pool.
+function isDoubleShape(shape) {
+  return shape !== null && typeof shape === "object" && shape.type === "double";
+}
+
+// Ritual for a plain single-shape string
+function _ritualForSingleShape(shape) {
+  if (shape === "square")   return RITUAL_SQUARE;
   if (shape === "triangle") return RITUAL_TRIANGLE;
-  if (shape === "circle") return RITUAL_CIRCLE;
-  if (shape === "diamond") return RITUAL_DIAMOND;
+  if (shape === "circle")   return RITUAL_CIRCLE;
+  if (shape === "diamond")  return RITUAL_DIAMOND;
   return null;
+}
+
+// Full ritual for any shape value (string or double-object).
+// Double: steps 1-3 of left ritual  +  steps 4-6 of right ritual.
+function getRitualForShape(shape) {
+  if (isDoubleShape(shape)) {
+    let l = _ritualForSingleShape(shape.left);
+    let r = _ritualForSingleShape(shape.right);
+    if (!l || !r) return null;
+    return [...l.slice(0, 3), ...r.slice(3, 6)];
+  }
+  return _ritualForSingleShape(shape);
 }
 
 function buildShapeArrayForShift(shiftId) {
   let pool;
   if (shiftId === "morning") {
     pool = [
-      "square",
-      "square",
-      "square",
-      "triangle",
-      "triangle",
-      "triangle",
-      "none",
-      "none",
+      "square", "square", "square",
+      "triangle", "triangle", "triangle",
+      "none", "none",
+    ];
+  } else if (shiftId === "afternoon") {
+    pool = [
+      "square", "square",
+      "triangle", "triangle",
+      "circle", "circle",
+      "diamond", "diamond",
+      "none", "none",
     ];
   } else {
+    // Night shift: all four single shapes plus double-badge cards.
+    // Double shapes only appear here — never in morning or afternoon.
     pool = [
-      "square",
-      "square",
-      "triangle",
-      "triangle",
-      "circle",
-      "circle",
-      "diamond",
-      "diamond",
+      "square", "square",
+      "triangle", "triangle",
+      "circle", "circle",
+      "diamond", "diamond",
       "none",
-      "none",
+      { type: "double", left: "square",   right: "triangle" },
+      { type: "double", left: "triangle", right: "circle"   },
+      { type: "double", left: "circle",   right: "diamond"  },
+      { type: "double", left: "diamond",  right: "square"   },
+      { type: "double", left: "square",   right: "diamond"  },
+      { type: "double", left: "circle",   right: "triangle" },
     ];
   }
   // Fisher-Yates shuffle — but ensure the first unseen shapes appear first
@@ -318,8 +345,24 @@ function refreshFrozenCar() {
   ];
   let shapeIndex = submissions.length % shapeArray.length;
   frozenShape = shapeArray[shapeIndex];
-  let sc = SHAPE_COLORS[frozenShape];
-  frozenCarColor = sc ? color(sc[0], sc[1], sc[2]) : color(100, 110, 130);
+
+  if (isDoubleShape(frozenShape)) {
+    // Blend the two shape colours for the car body
+    let scL = SHAPE_COLORS[frozenShape.left];
+    let scR = SHAPE_COLORS[frozenShape.right];
+    frozenCarColor =
+      scL && scR
+        ? lerpColor(
+            color(scL[0], scL[1], scL[2]),
+            color(scR[0], scR[1], scR[2]),
+            0.4,
+          )
+        : color(100, 110, 130);
+  } else {
+    let sc = SHAPE_COLORS[frozenShape];
+    frozenCarColor = sc ? color(sc[0], sc[1], sc[2]) : color(100, 110, 130);
+  }
+
   frozenGuestLabel = "Guest #" + (submissions.length + 1);
   frozenAnimalName = animalList[submissions.length % animalList.length];
 
@@ -396,7 +439,7 @@ function skipCurrentCar() {
   let guestShape = shapeArray[guestShapeIndex];
 
   // Mark shape as trained so it won't re-trigger training mode
-  if (guestShape !== "none") {
+  if (!isDoubleShape(guestShape) && guestShape !== "none") {
     seenShapes.add(guestShape);
   }
 
@@ -1250,8 +1293,8 @@ function mousePressed() {
     let guestShapeIndex = submissions.length % shapeArray.length;
     let guestShape = shapeArray[guestShapeIndex];
 
-    // Mark this shape as trained
-    if (guestShape !== "none") {
+    // Mark this shape as trained (single non-none shapes only)
+    if (!isDoubleShape(guestShape) && guestShape !== "none") {
       seenShapes.add(guestShape);
     }
 

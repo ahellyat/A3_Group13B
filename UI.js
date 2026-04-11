@@ -499,47 +499,73 @@ function drawCar(carX, carColor, shape, animalName, guestLabel) {
   arc(wFX, bBot + 2, wR * 2 + 12, wR * 2 + 12, PI * 0.85, PI * 1.0);
   arc(wBX, bBot + 2, wR * 2 + 12, wR * 2 + 12, PI * 0.85, PI * 1.0);
   if (shape !== "none") {
-    let size = 44;
-    fill(255);
-    stroke(0);
-    strokeWeight(2);
-    rect(
-      carX - size / 2 - 3,
-      bodyCenterY - size / 2 - 3,
-      size + 6,
-      size + 6,
-      5,
-    );
-    let sc = typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shape] : null;
-    if (sc) fill(sc[0], sc[1], sc[2]);
-    else fill(100, 110, 130);
-    noStroke();
-    if (shape === "square") {
-      rect(carX - size / 2, bodyCenterY - size / 2, size, size, 3);
-    } else if (shape === "triangle") {
-      let h = size * 0.866;
-      triangle(
-        carX,
-        bodyCenterY - h / 2,
-        carX - size / 2,
-        bodyCenterY + h / 2,
-        carX + size / 2,
-        bodyCenterY + h / 2,
+    let isDouble =
+      typeof isDoubleShape === "function" && isDoubleShape(shape);
+
+    if (isDouble) {
+      // ── Double badge: two smaller side-by-side plaques ──
+      let bSz     = 28;   // shape size inside each plaque
+      let spacing = 40;   // centre-to-centre distance between the two plaques
+      let lx = carX - spacing / 2;
+      let rx = carX + spacing / 2;
+      let py = bodyCenterY;
+
+      // White backing plates
+      fill(255);
+      stroke(0);
+      strokeWeight(1.8);
+      rect(lx - bSz / 2 - 4, py - bSz / 2 - 4, bSz + 8, bSz + 8, 4);
+      rect(rx - bSz / 2 - 4, py - bSz / 2 - 4, bSz + 8, bSz + 8, 4);
+
+      // Left shape (steps 1-3)
+      let scL =
+        typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shape.left] : null;
+      noStroke();
+      if (scL) fill(scL[0], scL[1], scL[2]);
+      else fill(100, 110, 130);
+      _drawBadgeShape(shape.left, lx, py, bSz);
+
+      // Right shape (steps 4-6)
+      let scR =
+        typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shape.right] : null;
+      if (scR) fill(scR[0], scR[1], scR[2]);
+      else fill(100, 110, 130);
+      _drawBadgeShape(shape.right, rx, py, bSz);
+
+      // "+" glyph between the two plaques
+      stroke(30, 30, 30, 200);
+      strokeWeight(2);
+      line(carX - 5, py, carX + 5, py);
+      line(carX, py - 5, carX, py + 5);
+
+      // Tiny step-range labels beneath each plaque
+      noStroke();
+      fill(40, 40, 40, 200);
+      textAlign(CENTER, CENTER);
+      textFont("sans-serif");
+      textSize(8);
+      text("1-3", lx, py + bSz / 2 + 8);
+      text("4-6", rx, py + bSz / 2 + 8);
+
+    } else {
+      // ── Single badge ──
+      let size = 44;
+      fill(255);
+      stroke(0);
+      strokeWeight(2);
+      rect(
+        carX - size / 2 - 3,
+        bodyCenterY - size / 2 - 3,
+        size + 6,
+        size + 6,
+        5,
       );
-    } else if (shape === "circle") {
-      ellipse(carX, bodyCenterY, size, size);
-    } else if (shape === "diamond") {
-      let hd = size / 2;
-      quad(
-        carX,
-        bodyCenterY - hd,
-        carX + hd,
-        bodyCenterY,
-        carX,
-        bodyCenterY + hd,
-        carX - hd,
-        bodyCenterY,
-      );
+      let sc =
+        typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shape] : null;
+      if (sc) fill(sc[0], sc[1], sc[2]);
+      else fill(100, 110, 130);
+      noStroke();
+      _drawBadgeShape(shape, carX, bodyCenterY, size);
     }
   }
   pop();
@@ -815,16 +841,41 @@ function drawPastCustomers() {
     let idx = startIdx + i;
     let cx = rowStart + i * (sz + gap) + sz / 2;
     let shapeType = shapeArray[idx % shapeArray.length];
-    let sc =
-      typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shapeType] : null;
-    let col = sc ? color(sc[0], sc[1], sc[2]) : color(160, 170, 180);
 
-    if (shapeType === "none") {
+    if (typeof isDoubleShape === "function" && isDoubleShape(shapeType)) {
+      // Double-shape car: two tiny side-by-side icons
+      let miniSz = 9;
+      let lx = cx - 6, rx = cx + 6;
+      let scL =
+        typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shapeType.left]  : null;
+      let scR =
+        typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shapeType.right] : null;
+
+      // Shadows
+      noStroke();
+      fill(0, 0, 0, 45);
+      _drawPastShape(shapeType.left,  lx + 1, barY + 1, miniSz);
+      _drawPastShape(shapeType.right, rx + 1, barY + 1, miniSz);
+
+      // Left shape
+      if (scL) fill(scL[0], scL[1], scL[2]); else fill(160, 170, 180);
+      stroke(255, 255, 255, 45);
+      strokeWeight(1);
+      _drawPastShape(shapeType.left, lx, barY, miniSz);
+
+      // Right shape
+      if (scR) fill(scR[0], scR[1], scR[2]); else fill(160, 170, 180);
+      _drawPastShape(shapeType.right, rx, barY, miniSz);
+
+    } else if (shapeType === "none") {
       noFill();
       stroke(isNight ? color(180, 195, 245, 190) : color(200, 165, 60, 210));
       strokeWeight(2.2);
       line(cx - sz / 2 + 3, barY, cx + sz / 2 - 3, barY);
     } else {
+      let sc =
+        typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shapeType] : null;
+      let col = sc ? color(sc[0], sc[1], sc[2]) : color(160, 170, 180);
       noStroke();
       fill(0, 0, 0, 45);
       _drawPastShape(shapeType, cx + 1, barY + 1, sz);
@@ -941,6 +992,23 @@ function _drawPastShape(shapeType, x, y, sz) {
   } else if (shapeType === "diamond") {
     let hd = sz / 2;
     quad(x, y - hd, x + hd, y, x, y + hd, x - hd, y);
+  }
+}
+
+// ─────────────────────────────────────────────
+// Shared shape-drawing helper used by drawCar badge and _drawPastShape
+// ─────────────────────────────────────────────
+function _drawBadgeShape(shape, cx, cy, size) {
+  if (shape === "square") {
+    rect(cx - size / 2, cy - size / 2, size, size, 3);
+  } else if (shape === "triangle") {
+    let h = size * 0.866;
+    triangle(cx, cy - h / 2, cx - size / 2, cy + h / 2, cx + size / 2, cy + h / 2);
+  } else if (shape === "circle") {
+    ellipse(cx, cy, size, size);
+  } else if (shape === "diamond") {
+    let hd = size / 2;
+    quad(cx, cy - hd, cx + hd, cy, cx, cy + hd, cx - hd, cy);
   }
 }
 

@@ -33,7 +33,7 @@ const SHIFTS = [
     guestCount: 100,
     skyTop: [18, 22, 48],
     skyBot: [35, 42, 78],
-    ambientDesc: "Graveyard shift. 30 seconds per guest. Don't blink.",
+    ambientDesc: "Watch for dual-badge cars — left badge = steps 1-3, right badge = steps 4-6. Buttons repeat. No hints.",
     icon: "moon",
   },
 ];

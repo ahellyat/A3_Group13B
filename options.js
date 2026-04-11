@@ -1047,7 +1047,14 @@ function bottomMenuMouseClicked() {
       mouseY <= sy + menuH
     ) {
       let actionIdx = buttonDisplayOrder[i];
-      if (!disabled[actionIdx]) {
+      let nightShift =
+        typeof getCurrentShift === "function" &&
+        getCurrentShift().id === "night";
+      if (nightShift) {
+        // Night shift: actions are always repeatable — never disable buttons,
+        // so no numbered badges are shown either.
+        clickHistory.push(actionIdx + 1);
+      } else if (!disabled[actionIdx]) {
         disabled[actionIdx] = true;
         clickHistory.push(actionIdx + 1);
         console.log(clickHistory);
