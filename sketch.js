@@ -33,6 +33,9 @@ const SHAPE_COLORS = {
 
 let guidebookPage = 1; // 1 or 2
 
+// ── Pause state ────────────────────────────────────────────────────
+let gamePaused = false;
+
 // shapeArray drives what badge each car shows.
 // Morning: only square / triangle / none
 // Afternoon & Night: all four shapes + none
@@ -340,6 +343,8 @@ function tickTimer() {
   // No timer during training guests
   if (isTrainingGuest()) return;
   if (!shiftTimerActive || timerExpired) return;
+  // Don't tick while paused
+  if (gamePaused) return;
 
   let now = millis();
   let delta = (now - lastFrameTime) / 1000;
@@ -406,6 +411,9 @@ function startTimerIfNeeded() {
 }
 
 function updateCarAnim() {
+  // Don't animate the car while paused
+  if (gamePaused) return;
+
   if (carState === "entering") {
     carAnimX = lerp(carAnimX, carStopX, 0.055);
     if (abs(carAnimX - carStopX) < 0.8) {
@@ -515,15 +523,18 @@ function drawRain(intensity) {
   ellipse(850, 70, 160, 65);
   ellipse(1050, 60, 200, 70);
   let activeCount = floor(raindrops.length * intensity);
+  // Don't animate rain while paused
   stroke(150, 180, 220, map(intensity, 0.3, 1.0, 100, 200));
   strokeWeight(1.5);
   for (let i = 0; i < activeCount; i++) {
     let d = raindrops[i];
     line(d.x, d.y, d.x - 2, d.y + d.len);
-    d.y += d.speed * intensity;
-    if (d.y > height) {
-      d.y = random(-100, -10);
-      d.x = random(width);
+    if (!gamePaused) {
+      d.y += d.speed * intensity;
+      if (d.y > height) {
+        d.y = random(-100, -10);
+        d.x = random(width);
+      }
     }
   }
 }
@@ -547,26 +558,30 @@ function drawThunder() {
       y += seg.dy;
     }
     endShape();
-    tb.alpha -= 8;
-    if (tb.alpha <= 0) thunderbolts.splice(i, 1);
-  }
-  lightningTimer++;
-  if (lightningTimer > 60 && random() < 0.04) {
-    lightningTimer = 0;
-    lightningFlash = true;
-    let segs = [],
-      totalY = 0;
-    while (totalY < 200) {
-      let dy = random(20, 50);
-      segs.push({ dx: random(-30, 30), dy: dy });
-      totalY += dy;
+    if (!gamePaused) {
+      tb.alpha -= 8;
+      if (tb.alpha <= 0) thunderbolts.splice(i, 1);
     }
-    thunderbolts.push({
-      x: random(100, width - 100),
-      startY: random(60, 120),
-      segments: segs,
-      alpha: 255,
-    });
+  }
+  if (!gamePaused) {
+    lightningTimer++;
+    if (lightningTimer > 60 && random() < 0.04) {
+      lightningTimer = 0;
+      lightningFlash = true;
+      let segs = [],
+        totalY = 0;
+      while (totalY < 200) {
+        let dy = random(20, 50);
+        segs.push({ dx: random(-30, 30), dy: dy });
+        totalY += dy;
+      }
+      thunderbolts.push({
+        x: random(100, width - 100),
+        startY: random(60, 120),
+        segments: segs,
+        alpha: 255,
+      });
+    }
   }
 }
 
@@ -751,10 +766,12 @@ function runGame() {
   }
 
   drawGuidebookButton();
+  drawPauseButton();
   drawFog();
   if (timerExpired && carState === "waiting") drawTimerExpiredOverlay();
   if (showModal) drawModal();
   if (showGuidebook) drawGuidebook();
+  if (gamePaused) drawPauseOverlay();
   if (gameWon) drawGameWon();
   displayCompletion();
 }
@@ -867,7 +884,7 @@ function drawShiftTimer() {
   }
 
   // Pulse ring when urgent
-  if (urgent && !timerExpired) {
+  if (urgent && !timerExpired && !gamePaused) {
     let pulse = sin(frameCount * 0.2) * 0.5 + 0.5;
     noFill();
     stroke(255, 80, 50, 80 * pulse);
@@ -967,6 +984,31 @@ function mousePressed() {
     return;
   }
   if (gameOver || gameWon) return;
+
+  // ── Pause button (always checked first during play) ──
+  let pbX = width - 108,
+    pbY = 8,
+    pbW = 90,
+    pbH = 36;
+  if (
+    mouseX >= pbX &&
+    mouseX <= pbX + pbW &&
+    mouseY >= pbY &&
+    mouseY <= pbY + pbH
+  ) {
+    gamePaused = !gamePaused;
+    // When un-pausing, reset lastFrameTime so the timer doesn't jump
+    if (!gamePaused) {
+      lastFrameTime = millis();
+    }
+    return;
+  }
+
+  // While paused, only allow the overlay Resume button — nothing else
+  if (gamePaused) {
+    if (typeof checkPauseOverlayClick === "function") checkPauseOverlayClick();
+    return;
+  }
 
   // ── Guidebook button (always checked first during play) ──
   let gbX = 15,

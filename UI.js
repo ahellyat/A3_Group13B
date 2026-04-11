@@ -501,7 +501,13 @@ function drawCar(carX, carColor, shape, animalName, guestLabel) {
     fill(255);
     stroke(0);
     strokeWeight(2);
-    rect(carX - size / 2 - 3, bodyCenterY - size / 2 - 3, size + 6, size + 6, 5);
+    rect(
+      carX - size / 2 - 3,
+      bodyCenterY - size / 2 - 3,
+      size + 6,
+      size + 6,
+      5,
+    );
     // Coloured shape inside badge
     let sc = typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shape] : null;
     if (sc) fill(sc[0], sc[1], sc[2]);
@@ -512,18 +518,27 @@ function drawCar(carX, carColor, shape, animalName, guestLabel) {
     } else if (shape === "triangle") {
       let h = size * 0.866;
       triangle(
-        carX, bodyCenterY - h / 2,
-        carX - size / 2, bodyCenterY + h / 2,
-        carX + size / 2, bodyCenterY + h / 2,
+        carX,
+        bodyCenterY - h / 2,
+        carX - size / 2,
+        bodyCenterY + h / 2,
+        carX + size / 2,
+        bodyCenterY + h / 2,
       );
     } else if (shape === "circle") {
       ellipse(carX, bodyCenterY, size, size);
     } else if (shape === "diamond") {
       let hd = size / 2;
-      quad(carX,        bodyCenterY - hd,
-           carX + hd,   bodyCenterY,
-           carX,        bodyCenterY + hd,
-           carX - hd,   bodyCenterY);
+      quad(
+        carX,
+        bodyCenterY - hd,
+        carX + hd,
+        bodyCenterY,
+        carX,
+        bodyCenterY + hd,
+        carX - hd,
+        bodyCenterY,
+      );
     }
   }
   pop();
@@ -676,23 +691,26 @@ function drawTicketBooth(gateAngle) {
 // Past customers panel
 // ─────────────────────────────────────────────
 function drawPastCustomers() {
-  let shiftStart = typeof submissionsShiftStart !== "undefined"
-    ? submissionsShiftStart : 0;
+  let shiftStart =
+    typeof submissionsShiftStart !== "undefined" ? submissionsShiftStart : 0;
   let shiftTotal = submissions.length - shiftStart;
   if (shiftTotal <= 0) return;
 
-  let sh      = typeof getCurrentShift === "function" ? getCurrentShift() : null;
+  let sh = typeof getCurrentShift === "function" ? getCurrentShift() : null;
   let isNight = sh && sh.id === "night";
 
-  let pW = 540, pH = 66;
-  let pX = width / 2 - pW / 2, pY = 8;
+  let pW = 540,
+    pH = 66;
+  let pX = width / 2 - pW / 2,
+    pY = 8;
 
   let contentW = pW - 24;
-  let MAX_VIS  = floor((contentW + 6) / 26);
-  let sz = 20, gap = 6;
+  let MAX_VIS = floor((contentW + 6) / 26);
+  let sz = 20,
+    gap = 6;
   let showCount = min(shiftTotal, MAX_VIS);
-  let startIdx  = shiftStart + (shiftTotal - showCount);
-  let hasMore   = shiftTotal > MAX_VIS;
+  let startIdx = shiftStart + (shiftTotal - showCount);
+  let hasMore = shiftTotal > MAX_VIS;
 
   push();
 
@@ -728,9 +746,9 @@ function drawPastCustomers() {
   textAlign(CENTER, CENTER);
   text("★  PAST GUESTS THIS SHIFT  ★", pX + pW / 2, pY + 14);
 
-  let barY     = pY + 28 + (pH - 28) / 2;
-  let totalW   = showCount * (sz + gap) - gap;
-  let ellW     = hasMore ? 18 : 0;
+  let barY = pY + 28 + (pH - 28) / 2;
+  let totalW = showCount * (sz + gap) - gap;
+  let ellW = hasMore ? 18 : 0;
   let rowStart = pX + 14 + ellW + (contentW - ellW - totalW) / 2;
 
   if (hasMore) {
@@ -743,11 +761,12 @@ function drawPastCustomers() {
   }
 
   for (let i = 0; i < showCount; i++) {
-    let idx       = startIdx + i;
-    let cx        = rowStart + i * (sz + gap) + sz / 2;
+    let idx = startIdx + i;
+    let cx = rowStart + i * (sz + gap) + sz / 2;
     let shapeType = shapeArray[idx % shapeArray.length];
-    let sc        = typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shapeType] : null;
-    let col       = sc ? color(sc[0], sc[1], sc[2]) : color(160, 170, 180);
+    let sc =
+      typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shapeType] : null;
+    let col = sc ? color(sc[0], sc[1], sc[2]) : color(160, 170, 180);
 
     if (shapeType === "none") {
       noFill();
@@ -772,15 +791,16 @@ function drawPastCustomers() {
 // Ritual key panel — sits to the right of the past customers panel
 // ─────────────────────────────────────────────
 function drawRitualKey() {
-  let sh      = typeof getCurrentShift === "function" ? getCurrentShift() : null;
+  let sh = typeof getCurrentShift === "function" ? getCurrentShift() : null;
   if (!sh) return;
   let isNight = sh.id === "night";
 
-  let shapes = (sh.id === "afternoon" || sh.id === "night")
-    ? ["square", "triangle", "circle", "diamond"]
-    : ["square", "triangle"];
+  let shapes =
+    sh.id === "afternoon" || sh.id === "night"
+      ? ["square", "triangle", "circle", "diamond"]
+      : ["square", "triangle"];
 
-  let slotW  = 42;
+  let slotW = 42;
   let sidePad = 10;
   let pW = shapes.length * slotW + sidePad * 2;
   let pH = 66;
@@ -819,20 +839,25 @@ function drawRitualKey() {
   textSize(9);
   text("★  RITUAL KEY  ★", pX + pW / 2, pY + 14);
 
-  let iconY  = pY + 38;
-  let numY   = pY + 56;
+  let iconY = pY + 38;
+  let numY = pY + 56;
   let iconSz = 15;
 
   for (let i = 0; i < shapes.length; i++) {
-    let s   = shapes[i];
-    let sc  = SHAPE_COLORS[s];
+    let s = shapes[i];
+    let sc = SHAPE_COLORS[s];
     let col = color(sc[0], sc[1], sc[2]);
-    let cx  = pX + sidePad + i * slotW + slotW / 2;
+    let cx = pX + sidePad + i * slotW + slotW / 2;
 
     if (i > 0) {
       stroke(200, 165, 60, 35);
       strokeWeight(1);
-      line(pX + sidePad + i * slotW, pY + 26, pX + sidePad + i * slotW, pY + pH - 8);
+      line(
+        pX + sidePad + i * slotW,
+        pY + 26,
+        pX + sidePad + i * slotW,
+        pY + pH - 8,
+      );
     }
 
     noStroke();
@@ -1141,4 +1166,167 @@ function drawBoothAttendant(bX, wX, wY, wW, wH) {
   arc(cx, headY + headR * 0.14, headR * 0.55, headR * 0.38, 0, PI);
   pop();
   drawingContext.restore();
+}
+
+// ─────────────────────────────────────────────
+// Pause button (top-right corner)
+// ─────────────────────────────────────────────
+function drawPauseButton() {
+  let bX = width - 108,
+    bY = 8,
+    bW = 90,
+    bH = 36;
+  let hov =
+    !gamePaused &&
+    mouseX >= bX &&
+    mouseX <= bX + bW &&
+    mouseY >= bY &&
+    mouseY <= bY + bH;
+  let sh = typeof getCurrentShift === "function" ? getCurrentShift() : null;
+  let isNight = sh && sh.id === "night";
+
+  push();
+  noStroke();
+  fill(0, 0, 0, 40);
+  rect(bX + 2, bY + 3, bW, bH, 14);
+
+  fill(
+    gamePaused
+      ? color(200, 165, 60)
+      : hov
+        ? color(247, 247, 205)
+        : isNight
+          ? color(18, 28, 68, 220)
+          : color(13, 67, 102, 200),
+  );
+  stroke(gamePaused ? color(140, 105, 20) : color(200, 165, 60, 160));
+  strokeWeight(1.2);
+  rect(bX, bY, bW, bH, 14);
+
+  // Icon + label
+  noStroke();
+  fill(gamePaused ? color(18, 28, 68) : color(200, 165, 60));
+  textAlign(CENTER, CENTER);
+  textFont("sans-serif");
+  textSize(13);
+  text(gamePaused ? "▶  Resume" : "⏸  Pause", bX + bW / 2, bY + bH / 2 + 1);
+  pop();
+}
+
+// ─────────────────────────────────────────────
+// Pause overlay
+// ─────────────────────────────────────────────
+function drawPauseOverlay() {
+  let sh = typeof getCurrentShift === "function" ? getCurrentShift() : null;
+  let isNight = sh && sh.id === "night";
+
+  push();
+
+  // Dim the whole screen
+  noStroke();
+  fill(0, 0, 0, 155);
+  rect(0, 0, width, height);
+
+  // Card
+  let cW = 460,
+    cH = 250;
+  let cX = width / 2 - cW / 2,
+    cY = height / 2 - cH / 2;
+
+  // Drop shadow
+  noStroke();
+  fill(0, 0, 0, 70);
+  rect(cX + 8, cY + 8, cW, cH, 14);
+
+  // Card body
+  fill(isNight ? color(18, 22, 46) : color(248, 250, 253));
+  stroke(isNight ? color(80, 100, 180) : color(13, 67, 102));
+  strokeWeight(2);
+  rect(cX, cY, cW, cH, 12);
+
+  // Header bar
+  fill(isNight ? color(30, 38, 90) : color(13, 67, 102));
+  noStroke();
+  rect(cX, cY, cW, 50, 12, 12, 0, 0);
+
+  // ⏸ icon + title
+  fill(200, 165, 60);
+  textAlign(CENTER, CENTER);
+  textFont("Georgia, serif");
+  textSize(22);
+  text("⏸  Shift Paused", width / 2, cY + 25);
+
+  // Divider
+  stroke(isNight ? color(60, 70, 140) : color(200, 210, 230));
+  strokeWeight(1);
+  line(cX + 30, cY + 62, cX + cW - 30, cY + 62);
+
+  // Message
+  noStroke();
+  fill(isNight ? color(180, 195, 255) : color(50, 70, 110));
+  textFont("sans-serif");
+  textSize(15);
+  textAlign(CENTER, CENTER);
+  text("Take a breath — your timer is frozen.", width / 2, cY + 95);
+  fill(isNight ? color(140, 158, 220) : color(100, 120, 160));
+  textSize(13);
+  text("No time will pass until you resume.", width / 2, cY + 122);
+
+  // Resume button
+  let rbW = 200,
+    rbH = 48;
+  let rbX = width / 2 - rbW / 2,
+    rbY = cY + cH - rbH - 24;
+  let rhov =
+    mouseX >= rbX &&
+    mouseX <= rbX + rbW &&
+    mouseY >= rbY &&
+    mouseY <= rbY + rbH;
+
+  noStroke();
+  fill(0, 0, 0, 30);
+  rect(rbX + 3, rbY + 4, rbW, rbH, 10);
+
+  fill(rhov ? color(247, 247, 205) : color(200, 165, 60));
+  stroke(isNight ? color(80, 100, 180) : color(13, 67, 102));
+  strokeWeight(1.5);
+  rect(rbX, rbY, rbW, rbH, 10);
+
+  noStroke();
+  fill(isNight ? color(18, 22, 46) : color(13, 67, 102));
+  textAlign(CENTER, CENTER);
+  textFont("sans-serif");
+  textStyle(BOLD);
+  textSize(17);
+  text("▶  Resume Shift", rbX + rbW / 2, rbY + rbH / 2 + 1);
+  textStyle(NORMAL);
+
+  pop();
+
+  // Handle resume button click inside the overlay
+  // (mousePressed in sketch.js already toggles gamePaused via the top-right button,
+  // so we wire the card's resume button to the same action here via mouseReleased)
+}
+
+// Called from mousePressed in sketch.js to handle the overlay Resume button
+function checkPauseOverlayClick() {
+  if (!gamePaused) return false;
+  let cW = 460,
+    cH = 250;
+  let cY = height / 2 - cH / 2;
+  let rbW = 200,
+    rbH = 48;
+  let rbX = width / 2 - rbW / 2,
+    rbY = cY + cH - rbH - 24;
+  if (
+    mouseX >= rbX &&
+    mouseX <= rbX + rbW &&
+    mouseY >= rbY &&
+    mouseY <= rbY + rbH
+  ) {
+    gamePaused = false;
+    lastFrameTime = millis();
+    return true;
+  }
+  return false;
 }
