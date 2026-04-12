@@ -2,11 +2,20 @@
 let bgm;
 let gateOpen;
 let bgmStarted = false;
+let rain;
+let thunder;
 
 function preload() {
   bgm = loadSound("libraries/Assets/Sounds/BGM.mp3");
   bgm.setLoop(true);
   bgm.setVolume(0.4);
+
+  rain = loadSound("libraries/Assets/Sounds/rain.wav");
+  rain.setLoop(true);
+  rain.setVolume(0.6);
+
+  thunder = loadSound("libraries/Assets/Sounds/thunder.wav");
+  thunder.setVolume(0.8);
 
   gateOpen = loadSound("libraries/Assets/Sounds/gate_open.wav");
 }
@@ -466,6 +475,7 @@ function skipCurrentCar() {
   correctCount++;
   totalServed++;
   guestIndex++;
+  wrongCount = max(0, wrongCount - 1);
 
   if (!gameOver) {
     shiftGuestsCompleted++;
@@ -604,13 +614,23 @@ function updateCarAnim() {
 function drawWeather() {
   if (wrongCount === 1) {
     drawCloudy();
+    if (rain && rain.isPlaying()) rain.stop();
+    if (bgm) bgm.setVolume(0.4);
   } else if (wrongCount === 2) {
     drawRain(1.0);
+    if (bgmStarted && rain && !rain.isPlaying()) rain.loop();
+    if (bgm) bgm.setVolume(0);
   } else if (wrongCount > 2) {
     drawRain(1.0);
     drawThunder();
+    if (bgmStarted && rain && !rain.isPlaying()) rain.loop();
+    if (bgm) bgm.setVolume(0);
+    if (bgmStarted && thunder && !thunder.isPlaying()) thunder.loop();
+  } else {
+    // wrongCount === 0
+    if (rain && rain.isPlaying()) rain.stop();
+    if (bgm) bgm.setVolume(0.4);
   }
-  // wrongCount === 0 → do nothing
 }
 
 function drawCloudy() {
