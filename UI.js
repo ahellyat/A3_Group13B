@@ -23,49 +23,179 @@ function drawRoad() {
 }
 
 function drawMessage() {
-  let message = "";
-  let yPos = height / 8 + 40;
-  let sh = typeof getCurrentShift === "function" ? getCurrentShift() : null;
+  // Only show a message once the car has fully stopped at the booth.
+  // During entering / raising / exiting the screen stays clear.
+  if (typeof carState === "undefined" || carState !== "waiting") return;
 
-  if (triedToOpenGateWithoutSubmission) {
-    message = "I can't let anyone in yet! I didn't do the steps I need to do.";
-  } else if (submissions.length < 1) {
-    message =
-      "My first guest is here. I need to follow the correct ritual order — check the Guidebook if I forget!";
-  } else if (submissions.length === 1) {
-    message =
-      "One down. Remember: each car badge tells me which ritual to use. Square = Ritual 1, Triangle = Ritual 2.";
-  } else if (submissions.length === 2 && sh && sh.id === "morning") {
-    message =
-      "Morning shift — 60 seconds per guest. Take a breath and follow the ritual carefully.";
-  } else if (submissions.length > 1 && wrongCount === 0) {
-    message =
-      "Looks like there's more guests waiting. Let me do the right routine for each of them.";
-  } else if (submissions.length > 1 && wrongCount > 0 && !isMatch) {
-    message =
-      "Oh no. That felt wrong. Check the Guidebook and make sure I'm following the correct order!";
-  } else if (submissions.length > 1 && wrongCount > 0 && isMatch) {
-    message =
-      "Phew! I'm setting things right. Now my guests will be happy again!\nLet's keep going.";
+  let sh = typeof getCurrentShift === "function" ? getCurrentShift() : null;
+  let shapeIndex = submissions.length % shapeArray.length;
+  let currentShape = shapeArray ? shapeArray[shapeIndex] : null;
+  let isDouble =
+    typeof isDoubleShape === "function" && isDoubleShape(currentShape);
+  let isFirst = submissions.length === 0;
+
+  // ── Weather suffix — appended to most messages ──────────────────
+  // Gives every line a live flavour that shifts as mistakes accumulate.
+  function weatherSuffix() {
+    if (wrongCount === 0) {
+      if (sh && sh.id === "morning") return " Nice morning for it.";
+      if (sh && sh.id === "afternoon") return " Bright out there today.";
+      if (sh && sh.id === "night") return " Quiet night so far.";
+      return "";
+    }
+    if (wrongCount === 1) return " The clouds are rolling in...";
+    if (wrongCount === 2) return " It's raining now. Got to stay sharp.";
+    return " Thunder outside. One more slip and the shift is over.";
   }
 
-  // Shift-specific pressure messages
-  if (sh) {
-    if (submissions.length >= 1 && sh.id === "afternoon" && message === "") {
-      message = "Afternoon rush — only 40 seconds per guest. Stay focused!";
-    } else if (submissions.length >= 1 && sh.id === "night" && message === "") {
-      message = "Night shift... 30 seconds per guest. Don't slip up.";
+  // ── Shift-pressure suffix — time-of-day urgency ─────────────────
+  function shiftSuffix() {
+    if (!sh) return "";
+    if (sh.id === "afternoon") return " Only 40 seconds on the clock.";
+    if (sh.id === "night") return " 30 seconds. No hints.";
+    return "";
+  }
+
+  // --- Build the message string ---
+  let message = "";
+
+  // ── Tried to open gate without doing the ritual ──
+  if (triedToOpenGateWithoutSubmission) {
+    message =
+      "Wait — I haven't done the ritual yet! I can't open that gate without going through the steps first.";
+  }
+
+  // ── Near-game-over weather pressure ──
+  else if (wrongCount >= 3 && !gameOver) {
+    if (sh && sh.id === "night") {
+      message =
+        "It's absolutely pouring out there and the night isn't even over. One more mistake ends the shift.";
+    } else {
+      message =
+        "It's absolutely pouring out there. One more mistake and the shift ends — I need to focus!";
+    }
+  }
+
+  // ── First ever guest of the whole game ──
+  else if (isFirst && clickHistory.length === 0) {
+    if (!currentShape || currentShape === "none") {
+      message =
+        "First guest of the day — no badge on this car. Any routine will do!" +
+        weatherSuffix();
+    } else if (currentShape === "square") {
+      message =
+        "First guest! Square badge — time to learn Ritual 1. The highlights will guide me." +
+        weatherSuffix();
+    } else if (currentShape === "triangle") {
+      message =
+        "First guest! Triangle badge. I'll follow the highlights to learn Ritual 2." +
+        weatherSuffix();
+    }
+  }
+
+  // ── Brand-new shape appearing for the first time (training) ──
+  else if (
+    typeof isTrainingGuest === "function" &&
+    isTrainingGuest() &&
+    clickHistory.length === 0
+  ) {
+    if (currentShape === "square") {
+      message =
+        "A Square badge — haven't seen one of those before. The booth will walk me through Ritual 1." +
+        weatherSuffix();
+    } else if (currentShape === "triangle") {
+      message =
+        "Triangle badge — that's a new one. Ritual 2 coming up. I'll follow the highlights." +
+        weatherSuffix();
+    } else if (currentShape === "circle") {
+      message =
+        "A Circle badge! New ritual to learn — the hints will show me Ritual 3 step by step." +
+        weatherSuffix();
+    } else if (currentShape === "diamond") {
+      message =
+        "Diamond badge — never handled one of these before. Time to learn Ritual 4. Follow the glow." +
+        weatherSuffix();
+    }
+  }
+
+  // ── No-badge car ──
+  else if (currentShape === "none" && clickHistory.length === 0) {
+    if (wrongCount === 0) {
+      message =
+        "No badge on this one — any routine gets them through." +
+        weatherSuffix();
+    } else {
+      message =
+        "No badge — free choice, thank goodness. I just need to do any routine." +
+        weatherSuffix();
+    }
+  }
+
+  // ── Double-badge car (night shift only) ──
+  else if (isDouble && clickHistory.length === 0) {
+    let leftName =
+      currentShape.left.charAt(0).toUpperCase() + currentShape.left.slice(1);
+    let rightName =
+      currentShape.right.charAt(0).toUpperCase() + currentShape.right.slice(1);
+    message =
+      "Dual badges — " +
+      leftName +
+      " left, " +
+      rightName +
+      " right. Steps 1–3 from the left ritual, 4–6 from the right." +
+      weatherSuffix();
+  }
+
+  // ── Familiar shape — intro reminder before any clicking ──
+  else if (clickHistory.length === 0) {
+    let base = "";
+    if (currentShape === "square") {
+      base = "Square badge. Ritual 1 — I know this one.";
+    } else if (currentShape === "triangle") {
+      base = "Triangle badge. Ritual 2. Just follow the order.";
+    } else if (currentShape === "circle") {
+      base =
+        "Circle badge. Ritual 3 — License, Speaker, Pen, Ticket, Log, Lights.";
+    } else if (currentShape === "diamond") {
+      base = "Diamond badge. Ritual 4 — Lights first, then the rest.";
+    }
+    if (base !== "") {
+      message = base + shiftSuffix() + weatherSuffix();
+    }
+  }
+
+  // ── Mid-ritual encouragement ──
+  else if (clickHistory.length > 0 && clickHistory.length < 6) {
+    let done = clickHistory.length;
+    let remaining = 6 - done;
+    let base = "";
+    if (done === 3) {
+      base = "Halfway there — " + remaining + " steps to go.";
+    } else if (done >= 4) {
+      base =
+        "Almost done — just " +
+        remaining +
+        " more step" +
+        (remaining === 1 ? "" : "s") +
+        ".";
+    }
+    if (base !== "") {
+      message =
+        base +
+        (wrongCount >= 2 ? " Can't afford another slip." : weatherSuffix());
     }
   }
 
   if (message === "") return;
 
+  // --- Draw the speech bubble ---
+  let yPos = height / 8 + 40;
   push();
   textAlign(CENTER, CENTER);
   textSize(16);
   let padding = 10,
     maxWidth = width * 0.7;
-  let textBoxHeight = textLeading() * message.split("\n").length + 20;
+  let textBoxHeight = textLeading() * ceil(message.split("\n").length) + 20;
   rectMode(CENTER);
   noStroke();
   fill(247, 247, 205);
@@ -499,13 +629,12 @@ function drawCar(carX, carColor, shape, animalName, guestLabel) {
   arc(wFX, bBot + 2, wR * 2 + 12, wR * 2 + 12, PI * 0.85, PI * 1.0);
   arc(wBX, bBot + 2, wR * 2 + 12, wR * 2 + 12, PI * 0.85, PI * 1.0);
   if (shape !== "none") {
-    let isDouble =
-      typeof isDoubleShape === "function" && isDoubleShape(shape);
+    let isDouble = typeof isDoubleShape === "function" && isDoubleShape(shape);
 
     if (isDouble) {
       // ── Double badge: two smaller side-by-side plaques ──
-      let bSz     = 28;   // shape size inside each plaque
-      let spacing = 40;   // centre-to-centre distance between the two plaques
+      let bSz = 28; // shape size inside each plaque
+      let spacing = 40; // centre-to-centre distance between the two plaques
       let lx = carX - spacing / 2;
       let rx = carX + spacing / 2;
       let py = bodyCenterY;
@@ -537,9 +666,6 @@ function drawCar(carX, carColor, shape, animalName, guestLabel) {
       strokeWeight(2);
       line(carX - 5, py, carX + 5, py);
       line(carX, py - 5, carX, py + 5);
-
-
-
     } else {
       // ── Single badge ──
       let size = 44;
@@ -553,8 +679,7 @@ function drawCar(carX, carColor, shape, animalName, guestLabel) {
         size + 6,
         5,
       );
-      let sc =
-        typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shape] : null;
+      let sc = typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shape] : null;
       if (sc) fill(sc[0], sc[1], sc[2]);
       else fill(100, 110, 130);
       noStroke();
@@ -669,12 +794,12 @@ function drawTicketBooth(gateAngle) {
   if (boothLightsFlickering) {
     // Irregular flicker: fast on/off pattern
     let f = frameCount;
-    lightsLit = (f % 90 < 85) && (f % 65 < 61);
+    lightsLit = f % 90 < 85 && f % 65 < 61;
   }
 
   let lampLX = bL + bW * 0.165; // left panel centre-x
   let lampRX = bL + bW * 0.835; // right panel centre-x
-  let lampY  = bTop + 80;        // vertically below window, above door
+  let lampY = bTop + 80; // vertically below window, above door
 
   for (let lx of [lampLX, lampRX]) {
     push();
@@ -696,7 +821,7 @@ function drawTicketBooth(gateAngle) {
     stroke(90, 85, 75);
     strokeWeight(1);
     rect(lx - 6, lampY - 9, 12, 7, 2, 2, 0, 0); // back plate
-    rect(lx - 4, lampY - 3, 8,  5, 0, 0, 2, 2); // lower housing
+    rect(lx - 4, lampY - 3, 8, 5, 0, 0, 2, 2); // lower housing
 
     // Bulb / lens
     noStroke();
@@ -837,28 +962,34 @@ function drawPastCustomers() {
     if (typeof isDoubleShape === "function" && isDoubleShape(shapeType)) {
       // Double-shape car: two tiny side-by-side icons
       let miniSz = 9;
-      let lx = cx - 6, rx = cx + 6;
+      let lx = cx - 6,
+        rx = cx + 6;
       let scL =
-        typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shapeType.left]  : null;
+        typeof SHAPE_COLORS !== "undefined"
+          ? SHAPE_COLORS[shapeType.left]
+          : null;
       let scR =
-        typeof SHAPE_COLORS !== "undefined" ? SHAPE_COLORS[shapeType.right] : null;
+        typeof SHAPE_COLORS !== "undefined"
+          ? SHAPE_COLORS[shapeType.right]
+          : null;
 
       // Shadows
       noStroke();
       fill(0, 0, 0, 45);
-      _drawPastShape(shapeType.left,  lx + 1, barY + 1, miniSz);
+      _drawPastShape(shapeType.left, lx + 1, barY + 1, miniSz);
       _drawPastShape(shapeType.right, rx + 1, barY + 1, miniSz);
 
       // Left shape
-      if (scL) fill(scL[0], scL[1], scL[2]); else fill(160, 170, 180);
+      if (scL) fill(scL[0], scL[1], scL[2]);
+      else fill(160, 170, 180);
       stroke(255, 255, 255, 45);
       strokeWeight(1);
       _drawPastShape(shapeType.left, lx, barY, miniSz);
 
       // Right shape
-      if (scR) fill(scR[0], scR[1], scR[2]); else fill(160, 170, 180);
+      if (scR) fill(scR[0], scR[1], scR[2]);
+      else fill(160, 170, 180);
       _drawPastShape(shapeType.right, rx, barY, miniSz);
-
     } else if (shapeType === "none") {
       noFill();
       stroke(isNight ? color(180, 195, 245, 190) : color(200, 165, 60, 210));
@@ -995,7 +1126,14 @@ function _drawBadgeShape(shape, cx, cy, size) {
     rect(cx - size / 2, cy - size / 2, size, size, 3);
   } else if (shape === "triangle") {
     let h = size * 0.866;
-    triangle(cx, cy - h / 2, cx - size / 2, cy + h / 2, cx + size / 2, cy + h / 2);
+    triangle(
+      cx,
+      cy - h / 2,
+      cx - size / 2,
+      cy + h / 2,
+      cx + size / 2,
+      cy + h / 2,
+    );
   } else if (shape === "circle") {
     ellipse(cx, cy, size, size);
   } else if (shape === "diamond") {

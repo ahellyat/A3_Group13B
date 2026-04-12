@@ -612,23 +612,29 @@ function updateCarAnim() {
 }
 
 function drawWeather() {
+  // BGM always loops — volume ducks under rain/thunder but never stops
+  if (bgmStarted && bgm && !bgm.isPlaying()) bgm.loop();
+
   if (wrongCount === 1) {
     drawCloudy();
     if (rain && rain.isPlaying()) rain.stop();
+    if (thunder && thunder.isPlaying()) thunder.stop();
     if (bgm) bgm.setVolume(0.4);
   } else if (wrongCount === 2) {
     drawRain(1.0);
     if (bgmStarted && rain && !rain.isPlaying()) rain.loop();
-    if (bgm) bgm.setVolume(0);
+    if (thunder && thunder.isPlaying()) thunder.stop();
+    if (bgm) bgm.setVolume(0.2);
   } else if (wrongCount > 2) {
     drawRain(1.0);
     drawThunder();
     if (bgmStarted && rain && !rain.isPlaying()) rain.loop();
-    if (bgm) bgm.setVolume(0);
     if (bgmStarted && thunder && !thunder.isPlaying()) thunder.loop();
+    if (bgm) bgm.setVolume(0.15);
   } else {
-    // wrongCount === 0
+    // wrongCount === 0 — clear weather
     if (rain && rain.isPlaying()) rain.stop();
+    if (thunder && thunder.isPlaying()) thunder.stop();
     if (bgm) bgm.setVolume(0.4);
   }
 }
@@ -1427,8 +1433,6 @@ function drawGameOver() {
     line(ix + dx, iy + dy, ix + dx - 2, iy + dy + 10);
 
   // ── Score box ──────────────────────────────────────────────────
-  // Positioned 28 px below the illustration, tall enough for
-  // a gold header row + divider + 3 data rows at 32 px each.
   let bX = cX + 30,
     bY = cY + 154,
     bW = cW - 60,
