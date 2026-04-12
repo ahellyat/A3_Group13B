@@ -1,18 +1,22 @@
 // ── Sounds ─────────────────────────────────────────
 let bgm;
 let gateOpen;
+let bgmStarted = false;
 
 function preload() {
   bgm = loadSound("libraries/Assets/Sounds/BGM.mp3");
+  bgm.setLoop(true);
+  bgm.setVolume(0.4);
+
   gateOpen = loadSound("libraries/Assets/Sounds/gate_open.wav");
 }
 
 // ── Preset ritual sequences ─────────────────────────────────────────
 // 1=Check Ticket  2=Check License  3=Click Pen  4=Stamp Guest Log  5=Talk Into Speaker  6=Flicker Lights
-const RITUAL_SQUARE   = [1, 3, 6, 5, 2, 4]; // Check Ticket → Click Pen → Flicker Lights → Talk Into Speaker → Check License → Stamp Guest Log
+const RITUAL_SQUARE = [1, 3, 6, 5, 2, 4]; // Check Ticket → Click Pen → Flicker Lights → Talk Into Speaker → Check License → Stamp Guest Log
 const RITUAL_TRIANGLE = [4, 6, 2, 1, 5, 3]; // Stamp Guest Log → Flicker Lights → Check License → Check Ticket → Talk Into Speaker → Click Pen
-const RITUAL_CIRCLE   = [2, 5, 3, 1, 4, 6]; // Check License → Talk Into Speaker → Click Pen → Check Ticket → Stamp Guest Log → Flicker Lights
-const RITUAL_DIAMOND  = [6, 5, 1, 4, 3, 2]; // Flicker Lights → Talk Into Speaker → Check Ticket → Stamp Guest Log → Click Pen → Check License
+const RITUAL_CIRCLE = [2, 5, 3, 1, 4, 6]; // Check License → Talk Into Speaker → Click Pen → Check Ticket → Stamp Guest Log → Flicker Lights
+const RITUAL_DIAMOND = [6, 5, 1, 4, 3, 2]; // Flicker Lights → Talk Into Speaker → Check Ticket → Stamp Guest Log → Click Pen → Check License
 
 let clickHistory = [];
 let disabled = [false, false, false, false, false, false];
@@ -55,7 +59,7 @@ function isTrainingGuest() {
   let shapeIndex = submissions.length % shapeArray.length;
   let shape = shapeArray[shapeIndex];
   if (isDoubleShape(shape)) return false; // double-shape cars are never training
-  if (shape === "none") return false;     // free-choice is never training
+  if (shape === "none") return false; // free-choice is never training
   return !seenShapes.has(shape);
 }
 
@@ -81,10 +85,10 @@ function isDoubleShape(shape) {
 
 // Ritual for a plain single-shape string
 function _ritualForSingleShape(shape) {
-  if (shape === "square")   return RITUAL_SQUARE;
+  if (shape === "square") return RITUAL_SQUARE;
   if (shape === "triangle") return RITUAL_TRIANGLE;
-  if (shape === "circle")   return RITUAL_CIRCLE;
-  if (shape === "diamond")  return RITUAL_DIAMOND;
+  if (shape === "circle") return RITUAL_CIRCLE;
+  if (shape === "diamond") return RITUAL_DIAMOND;
   return null;
 }
 
@@ -104,33 +108,47 @@ function buildShapeArrayForShift(shiftId) {
   let pool;
   if (shiftId === "morning") {
     pool = [
-      "square", "square", "square",
-      "triangle", "triangle", "triangle",
-      "none", "none",
+      "square",
+      "square",
+      "square",
+      "triangle",
+      "triangle",
+      "triangle",
+      "none",
+      "none",
     ];
   } else if (shiftId === "afternoon") {
     pool = [
-      "square", "square",
-      "triangle", "triangle",
-      "circle", "circle",
-      "diamond", "diamond",
-      "none", "none",
+      "square",
+      "square",
+      "triangle",
+      "triangle",
+      "circle",
+      "circle",
+      "diamond",
+      "diamond",
+      "none",
+      "none",
     ];
   } else {
     // Night shift: all four single shapes plus double-badge cards.
     // Double shapes only appear here — never in morning or afternoon.
     pool = [
-      "square", "square",
-      "triangle", "triangle",
-      "circle", "circle",
-      "diamond", "diamond",
+      "square",
+      "square",
+      "triangle",
+      "triangle",
+      "circle",
+      "circle",
+      "diamond",
+      "diamond",
       "none",
-      { type: "double", left: "square",   right: "triangle" },
-      { type: "double", left: "triangle", right: "circle"   },
-      { type: "double", left: "circle",   right: "diamond"  },
-      { type: "double", left: "diamond",  right: "square"   },
-      { type: "double", left: "square",   right: "diamond"  },
-      { type: "double", left: "circle",   right: "triangle" },
+      { type: "double", left: "square", right: "triangle" },
+      { type: "double", left: "triangle", right: "circle" },
+      { type: "double", left: "circle", right: "diamond" },
+      { type: "double", left: "diamond", right: "square" },
+      { type: "double", left: "square", right: "diamond" },
+      { type: "double", left: "circle", right: "triangle" },
     ];
   }
   // Fisher-Yates shuffle — but ensure the first unseen shapes appear first
@@ -326,10 +344,6 @@ function setup() {
   resetShiftTimer();
   initGameClock();
   lastFrameTime = millis();
-
-  bgm.setLoop(true);
-  bgm.setVolume(0.4);
-  bgm.play();
 }
 
 function refreshFrozenCar() {
@@ -476,10 +490,7 @@ function drawDevSkipButton() {
   let bY = 142; // score panel bottom ~= 52+82=134, +8 gap
 
   let hov =
-    mouseX >= bX &&
-    mouseX <= bX + bW &&
-    mouseY >= bY &&
-    mouseY <= bY + bH;
+    mouseX >= bX && mouseX <= bX + bW && mouseY >= bY && mouseY <= bY + bH;
 
   push();
 
@@ -1111,6 +1122,11 @@ function drawTimerExpiredOverlay() {
 }
 
 function mousePressed() {
+  if (!bgmStarted && bgm && bgm.isLoaded()) {
+    bgm.play();
+    bgmStarted = true;
+  }
+
   if (gameState === "start") {
     handleStartClick();
     return;
@@ -1329,6 +1345,7 @@ function mousePressed() {
     clickHistory = [];
     disabled = [false, false, false, false, false, false];
     tickGameClock();
+    gateOpen.play();
     carState = "raising";
   }
 }
@@ -1373,14 +1390,20 @@ function drawGameOver() {
     iy = cY + 94;
   fill(100, 110, 130);
   noStroke();
-  ellipse(ix - 20, iy,      52, 38);
-  ellipse(ix + 18, iy -  4, 60, 44);
-  ellipse(ix + 48, iy +  2, 40, 32);
+  ellipse(ix - 20, iy, 52, 38);
+  ellipse(ix + 18, iy - 4, 60, 44);
+  ellipse(ix + 48, iy + 2, 40, 32);
   fill(80, 90, 108);
   rect(ix - 42, iy + 10, 100, 24, 0, 0, 6, 6);
   stroke(150, 180, 220, 200);
   strokeWeight(2);
-  for (let [dx, dy] of [[-28,18],[-12,24],[4,18],[20,24],[36,18]])
+  for (let [dx, dy] of [
+    [-28, 18],
+    [-12, 24],
+    [4, 18],
+    [20, 24],
+    [36, 18],
+  ])
     line(ix + dx, iy + dy, ix + dx - 2, iy + dy + 10);
 
   // ── Score box ──────────────────────────────────────────────────
