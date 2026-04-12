@@ -475,7 +475,6 @@ function skipCurrentCar() {
   correctCount++;
   totalServed++;
   guestIndex++;
-  wrongCount = max(0, wrongCount - 1);
 
   if (!gameOver) {
     shiftGuestsCompleted++;
@@ -606,6 +605,7 @@ function updateCarAnim() {
         initGameClock();
         buildShapeArrayForShift(getCurrentShift().id);
         shiftGuestsCompleted = 0;
+        refreshFrozenCar(); // re-sync frozenShape to the new shift's shapeArray
       }
     }
   }
@@ -1631,13 +1631,13 @@ function drawGuidebook() {
   rect(pX + 7, pY + 7, pW, pH, 12);
 
   // Panel body
-  fill(isNight ? color(18, 22, 46) : color(248, 250, 253));
-  stroke(isNight ? color(80, 100, 180) : color(13, 67, 102));
+  fill(color(248, 250, 253));
+  stroke(color(13, 67, 102));
   strokeWeight(2);
   rect(pX, pY, pW, pH, 10);
 
   // Header bar
-  fill(isNight ? color(30, 38, 90) : color(13, 67, 102));
+  fill(color(13, 67, 102));
   noStroke();
   rect(pX, pY, pW, 50, 10, 10, 0, 0);
 
@@ -1658,14 +1658,14 @@ function drawGuidebook() {
 
   // Penalty note
   noStroke();
-  fill(isNight ? color(160, 170, 220) : color(120, 140, 180));
+  fill(color(120, 140, 180));
   textFont("sans-serif");
   textSize(11);
   textAlign(CENTER, CENTER);
   text("Each use costs 5 seconds from your current timer", width / 2, pY + 62);
 
   // Divider under subheader
-  stroke(isNight ? color(60, 70, 140) : color(200, 210, 230));
+  stroke(color(200, 210, 230));
   strokeWeight(1);
   line(pX + 24, pY + 74, pX + pW - 24, pY + 74);
 
@@ -1678,13 +1678,13 @@ function drawGuidebook() {
     let badgeSz = 28;
     if (badgeShape === "square") {
       fill(ac);
-      stroke(isNight ? color(200, 220, 255) : color(13, 67, 102));
+      stroke(color(13, 67, 102));
       strokeWeight(1.5);
       rect(colX, colY, badgeSz, badgeSz, 4);
     } else if (badgeShape === "triangle") {
       let th = badgeSz * 0.866;
       fill(ac);
-      stroke(isNight ? color(255, 180, 180) : color(13, 67, 102));
+      stroke(color(13, 67, 102));
       strokeWeight(1.5);
       triangle(
         colX + badgeSz / 2,
@@ -1696,12 +1696,12 @@ function drawGuidebook() {
       );
     } else if (badgeShape === "circle") {
       fill(ac);
-      stroke(isNight ? color(255, 200, 140) : color(13, 67, 102));
+      stroke(color(13, 67, 102));
       strokeWeight(1.5);
       ellipse(colX + badgeSz / 2, colY + badgeSz / 2, badgeSz, badgeSz);
     } else if (badgeShape === "diamond") {
       fill(ac);
-      stroke(isNight ? color(220, 180, 255) : color(13, 67, 102));
+      stroke(color(13, 67, 102));
       strokeWeight(1.5);
       let hd = badgeSz / 2;
       quad(
@@ -1718,7 +1718,7 @@ function drawGuidebook() {
 
     // Column title
     noStroke();
-    fill(isNight ? color(220, 230, 255) : color(13, 67, 102));
+    fill(color(13, 67, 102));
     textAlign(LEFT, CENTER);
     textFont("sans-serif");
     textStyle(BOLD);
@@ -1755,7 +1755,7 @@ function drawGuidebook() {
 
       // Step label
       noStroke();
-      fill(isNight ? color(230, 235, 255) : color(30, 50, 90));
+      fill(color(30, 50, 90));
       textAlign(LEFT, CENTER);
       textFont("sans-serif");
       textSize(13);
@@ -1766,7 +1766,7 @@ function drawGuidebook() {
   // ── Page 1: Square + Triangle ───────────────────────────────────
   if (guidebookPage === 1) {
     drawRitualColumn(RITUAL_SQUARE, pX + 44, "square", SHAPE_COLORS.square);
-    stroke(isNight ? color(60, 70, 140) : color(200, 210, 230));
+    stroke(color(200, 210, 230));
     strokeWeight(1);
     line(pX + pW / 2, pY + 78, pX + pW / 2, pY + pH - 56);
     drawRitualColumn(
@@ -1780,7 +1780,7 @@ function drawGuidebook() {
   // ── Page 2: Circle + Diamond (afternoon/night only) ─────────────
   if (guidebookPage === 2 && isAfternoonOrNight) {
     drawRitualColumn(RITUAL_CIRCLE, pX + 44, "circle", SHAPE_COLORS.circle);
-    stroke(isNight ? color(60, 70, 140) : color(200, 210, 230));
+    stroke(color(200, 210, 230));
     strokeWeight(1);
     line(pX + pW / 2, pY + 78, pX + pW / 2, pY + pH - 56);
     drawRitualColumn(
@@ -1806,11 +1806,11 @@ function drawGuidebook() {
         mouseY >= navY &&
         mouseY <= navY + navBtnH;
       fill(hov ? color(247, 247, 205) : color(220, 230, 245));
-      stroke(isNight ? color(80, 100, 180) : color(13, 67, 102));
+      stroke(color(13, 67, 102));
       strokeWeight(1.5);
       rect(bx, navY, navBtnW, navBtnH, 8);
       noStroke();
-      fill(isNight ? color(180, 200, 255) : color(13, 67, 102));
+      fill(color(13, 67, 102));
       textAlign(CENTER, CENTER);
       textFont("sans-serif");
       textSize(13);
@@ -1826,11 +1826,11 @@ function drawGuidebook() {
         mouseY >= navY &&
         mouseY <= navY + navBtnH;
       fill(hov ? color(247, 247, 205) : color(220, 230, 245));
-      stroke(isNight ? color(80, 100, 180) : color(13, 67, 102));
+      stroke(color(13, 67, 102));
       strokeWeight(1.5);
       rect(bx, navY, navBtnW, navBtnH, 8);
       noStroke();
-      fill(isNight ? color(180, 200, 255) : color(13, 67, 102));
+      fill(color(13, 67, 102));
       textAlign(CENTER, CENTER);
       textFont("sans-serif");
       textSize(13);
@@ -1849,11 +1849,11 @@ function drawGuidebook() {
     mouseY >= cbY &&
     mouseY <= cbY + cbH;
   fill(chov ? color(247, 247, 205) : color(220, 230, 245));
-  stroke(isNight ? color(80, 100, 180) : color(13, 67, 102));
+  stroke(color(13, 67, 102));
   strokeWeight(1.5);
   rect(cbX, cbY, cbW, cbH, 8);
   noStroke();
-  fill(isNight ? color(180, 200, 255) : color(13, 67, 102));
+  fill(color(13, 67, 102));
   textAlign(CENTER, CENTER);
   textFont("sans-serif");
   textSize(14);

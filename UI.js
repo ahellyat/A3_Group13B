@@ -538,14 +538,7 @@ function drawCar(carX, carColor, shape, animalName, guestLabel) {
       line(carX - 5, py, carX + 5, py);
       line(carX, py - 5, carX, py + 5);
 
-      // Tiny step-range labels beneath each plaque
-      noStroke();
-      fill(40, 40, 40, 200);
-      textAlign(CENTER, CENTER);
-      textFont("sans-serif");
-      textSize(8);
-      text("1-3", lx, py + bSz / 2 + 8);
-      text("4-6", rx, py + bSz / 2 + 8);
+
 
     } else {
       // ── Single badge ──
@@ -771,7 +764,6 @@ function drawPastCustomers() {
   let shiftStart =
     typeof submissionsShiftStart !== "undefined" ? submissionsShiftStart : 0;
   let shiftTotal = submissions.length - shiftStart;
-  if (shiftTotal <= 0) return;
 
   let sh = typeof getCurrentShift === "function" ? getCurrentShift() : null;
   let isNight = sh && sh.id === "night";

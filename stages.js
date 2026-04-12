@@ -9,6 +9,7 @@ const SHIFTS = [
     sublabel: "06:00 – 12:00",
     timerSeconds: 60,
     guestCount: 6,
+    holdMs: 5000,
     skyTop: [255, 200, 120],
     skyBot: [255, 235, 180],
     ambientDesc: "Take your time — you have 60 seconds per guest.",
@@ -20,6 +21,7 @@ const SHIFTS = [
     sublabel: "12:00 – 18:00",
     timerSeconds: 40,
     guestCount: 8,
+    holdMs: 5000,
     skyTop: [100, 170, 230],
     skyBot: [180, 215, 245],
     ambientDesc: "Lunch rush. 40 seconds per guest — stay sharp.",
@@ -31,6 +33,7 @@ const SHIFTS = [
     sublabel: "18:00 – ???",
     timerSeconds: 30,
     guestCount: 100,
+    holdMs: 10000,
     skyTop: [18, 22, 48],
     skyBot: [35, 42, 78],
     ambientDesc: "Watch for dual-badge cars — left badge = steps 1-3, right badge = steps 4-6. Buttons repeat. No hints.",
@@ -90,9 +93,9 @@ function drawStageScreen() {
   stageAnimFrame++;
   let sh = SHIFTS[currentShift];
 
-  // Auto-advance after STAGE_HOLD_MS
+  // Auto-advance after sh.holdMs
   let elapsed = millis() - stageAutoStartMs;
-  if (elapsed >= STAGE_HOLD_MS) {
+  if (elapsed >= sh.holdMs) {
     gameState = "play";
     if (typeof resetShiftTimer === "function") resetShiftTimer();
     return;
@@ -200,7 +203,7 @@ function _drawNightScene() {
   }
   // Moon
   let mx = width * 0.78,
-    my = 90;
+    my = 70;
   fill(240, 240, 210);
   noStroke();
   ellipse(mx, my, 80, 80);
@@ -338,18 +341,18 @@ function _drawShiftCard(sh) {
 
   // ── Flavour text ──
   fill(isNight ? color(160, 170, 220) : color(60, 80, 120));
-  textAlign(CENTER, CENTER);
+  textAlign(CENTER, TOP);
   textFont("sans-serif");
-  textSize(14);
-  text(sh.ambientDesc, width / 2, cY + 210);
+  textSize(13);
+  text(sh.ambientDesc, cX + 40, cY + 190, cW - 80, 75);
 
   // ── Shift icon (big, decorative) ──
   _drawShiftIcon(sh.icon, cX + cW - 72, cY + 150, 44, isNight);
 
   // ── Auto-start countdown bar ──
   let elapsed = millis() - stageAutoStartMs;
-  let progress = constrain(1 - elapsed / STAGE_HOLD_MS, 0, 1);
-  let secsLeft = ceil((STAGE_HOLD_MS - elapsed) / 1000);
+  let progress = constrain(1 - elapsed / sh.holdMs, 0, 1);
+  let secsLeft = ceil((sh.holdMs - elapsed) / 1000);
 
   let barX = cX + 30,
     barY = cY + cH - 46,

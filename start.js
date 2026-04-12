@@ -483,8 +483,8 @@ function drawInstructionsPanel() {
   );
   ty += lineH + 14;
 
-  // THE TWO RITUALS
-  ty = drawSectionHeader("THE TWO RITUALS", tx, ty);
+  // THE RITUALS
+  ty = drawSectionHeader("THE RITUALS", tx, ty);
   textFont("sans-serif");
   textSize(13);
   textStyle(NORMAL);
@@ -492,19 +492,19 @@ function drawInstructionsPanel() {
   noStroke();
   textAlign(LEFT, TOP);
   text(
-    "Your first two guests are training guests. For each one, click the 5 booth",
+    "There are four rituals — one per badge shape. Your first encounter with each",
     tx,
     ty,
   );
   ty += lineH;
   text(
-    "controls in any order you like — this sequence becomes your personal ritual",
+    "shape is a training guest: the correct next button is highlighted so you can",
     tx,
     ty,
   );
   ty += lineH;
   text(
-    "for that badge type. There is no wrong answer during training!",
+    "learn the order. After training, no hints are given — memorise the rituals!",
     tx,
     ty,
   );
@@ -519,19 +519,19 @@ function drawInstructionsPanel() {
   noStroke();
   textAlign(LEFT, TOP);
   text(
-    "From Guest #3 onward, cars show a square badge, triangle badge, or no badge.",
+    "Square and Triangle badges appear from morning. Circle and Diamond are",
     tx,
     ty,
   );
   ty += lineH;
   text(
-    "Recreate the matching ritual — same controls, same order — then open the gate.",
+    "introduced in the afternoon. Recreate the matching ritual — same controls,",
     tx,
     ty,
   );
   ty += lineH;
   text(
-    "Guests with no badge are free-choice: click anything you like for them.",
+    "same order — then open the gate. No badge means free choice.",
     tx,
     ty,
   );
@@ -552,7 +552,7 @@ function drawInstructionsPanel() {
   );
   ty += lineH;
   text(
-    "Four mistakes ends your shift. Get it right to clear the skies again!",
+    "Four mistakes ends your shift.",
     tx,
     ty,
   );
@@ -563,7 +563,7 @@ function drawInstructionsPanel() {
 
   fill(13, 67, 102, 190);
   noStroke();
-  rect(legX - 10, legY - 10, 178, 158, 8);
+  rect(legX - 10, legY - 10, 178, 242, 8);
 
   fill(255);
   textAlign(CENTER, TOP);
@@ -580,7 +580,7 @@ function drawInstructionsPanel() {
   noStroke();
   textAlign(LEFT, TOP);
   textSize(12);
-  text("Square  →  Ritual 1", legX + 38, legY + 5);
+  text("Square   →  Ritual 1", legX + 38, legY + 5);
   legY += 40;
 
   // Triangle badge
@@ -593,7 +593,31 @@ function drawInstructionsPanel() {
   noStroke();
   textAlign(LEFT, TOP);
   textSize(12);
-  text("Triangle →  Ritual 2", legX + 38, legY + 5);
+  text("Triangle  →  Ritual 2", legX + 38, legY + 5);
+  legY += 40;
+
+  // Circle badge
+  fill(220, 130, 30);
+  stroke(255);
+  strokeWeight(1.2);
+  ellipse(legX + 18, legY + 12, 24, 24);
+  fill(255);
+  noStroke();
+  textAlign(LEFT, TOP);
+  textSize(12);
+  text("Circle     →  Ritual 3", legX + 38, legY + 5);
+  legY += 40;
+
+  // Diamond badge
+  fill(140, 50, 200);
+  stroke(255);
+  strokeWeight(1.2);
+  quad(legX + 18, legY, legX + 30, legY + 12, legX + 18, legY + 24, legX + 6, legY + 12);
+  fill(255);
+  noStroke();
+  textAlign(LEFT, TOP);
+  textSize(12);
+  text("Diamond →  Ritual 4", legX + 38, legY + 5);
   legY += 40;
 
   // No badge
